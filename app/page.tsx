@@ -105,47 +105,24 @@ export default function ShuntDashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/stats", { cache: "no-store" })
+    fetch("/api/bootstrap", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: StatsResponse | null) => {
-        if (!cancelled && data) {
-          setStats(data);
+      .then(
+        (
+          data: {
+            stats?: StatsResponse;
+            defaultMatch?: MatchResponse;
+            inventory?: MatchUnit[];
+          } | null
+        ) => {
+          if (cancelled || !data) return;
+          if (data.stats) setStats(data.stats);
+          if (data.defaultMatch) setMatchResult(data.defaultMatch);
+          if (data.inventory) setAllInventory(data.inventory);
         }
-      })
+      )
       .catch(() => {
-        // Ignore stats failure on initial load when DB is not yet configured
-      });
-
-    fetch("/api/match", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kva: 2500,
-        primary_kv: 14.4,
-        primary_config: "any",
-        secondary_v: "480Y/277",
-        phase: 3,
-      }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: MatchResponse | null) => {
-        if (!cancelled && data) {
-          setMatchResult(data);
-        }
-      })
-      .catch(() => {
-        // Ignore initial auto-match failure when DB is not yet configured
-      });
-
-    fetch("/api/inventory", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { units?: MatchUnit[] } | null) => {
-        if (!cancelled && data?.units) {
-          setAllInventory(data.units);
-        }
-      })
-      .catch(() => {
-        // Ignore inventory preload failure when DB is not yet configured
+        // Ignore bootstrap failure on initial load when DB is not yet configured
       });
 
     return () => {

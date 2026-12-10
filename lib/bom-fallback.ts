@@ -1,0 +1,82 @@
+import type { ExtractedBomItem } from "@/lib/prompts";
+
+const OEMS = ["Eaton", "Schneider", "ABB", "Hitachi", "GE", "Siemens", "Square D"] as const;
+
+function parseKva(text: string): number | null {
+  const mva = text.match(/(\d+(?:\.\d+)?)\s*MVA\b/i);
+  if (mva) return Math.round(parseFloat(mva[1]) * 1000);
+  const kva = text.match(/([\d,]+)\s*kVA\b/i);
+  return kva ? parseInt(kva[1].replace(/,/g, ""), 10) : null;
+}
+
+function parsePrimaryKv(text: string): number | null {
+  const kv = text.match(/\b(34\.5|24\.94|14\.4|13\.8|13\.2|12\.47|4\.16)\s*(?:Y|GRDY)?(?:\s*\/\s*[\d.]+)?\s*kV\b/i);
+  if (kv) return parseFloat(kv[1]);
+  const v = text.match(/\b(34500|24940|14400|13800|13200|12470|4160)\s*(?:Y|GRDY)?\s*V?\b/i);
+  return v ? Number((parseInt(v[1], 10) / 1000).toFixed(2)) : null;
+}
+
+function parseSecondaryV(text: string): string | null {
+  if (/480\s*Y\s*\/\s*277/i.test(text)) return "480Y/277";
+  if (/208\s*Y\s*\/\s*120/i.test(text)) return "208Y/120";
+  if (/240\s*\/\s*120/i.test(text)) return "240/120";
+  if (/4\.?160?\s*Y\s*\/\s*2\.?4/i.test(text)) return "4160Y/2400";
+  return /\b480\s*V?\b/i.test(text) && !/14400/i.test(text) ? "480" : null;
+}
+
+function parsePrimaryConfig(text: string): "delta" | "wye" | null {
+  if (/\bdelta\b/i.test(text)) return "delta";
+  const priText = text.replace(/(?:480|208|4\.?160?)\s*Y\s*\/\s*(?:277|120|2\.?4\d*)/gi, "");
+  return /\bwye\b|grdy|\b\d+(?:\.\d+)?\s*y\b/i.test(priText) ? "wye" : null;
+}
+
+function parseLeadTimeWeeks(text: string): number | null {
+  const range = text.match(/(\d+)\s*[-–to]+\s*(\d+)\s*(?:weeks?|wks?)\b/i);
+  if (range) return Math.round((parseInt(range[1], 10) + parseInt(range[2], 10)) / 2);
+  const wks = text.match(/(\d+)\s*(?:weeks?|wks?)\b/i);
+  if (wks) return parseInt(wks[1], 10);
+  const mos = text.match(/(\d+)\s*(?:months?|mos?)\b/i);
+  return mos ? Math.round(parseInt(mos[1], 10) * 4.33) : null;
+}
+
+export function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
+  const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const seen = new Set<string>();
+  const items: ExtractedBomItem[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!/(kVA|MVA|pad[-\s]?mount|transformer)/i.test(line)) continue;
+
+    const block = [line];
+    for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+      if (/\b\d+(?:\.\d+)?\s*(?:kVA|MVA)\b/i.test(lines[j])) break;
+      block.push(lines[j]);
+    }
+    const text = block.join(" ");
+    const kva = parseKva(text);
+    if (!kva) continue;
+
+    const item: ExtractedBomItem = {
+      label: line.slice(0, 80),
+      kva,
+      primary_kv: parsePrimaryKv(text),
+      primary_config: parsePrimaryConfig(text),
+      secondary_v: parseSecondaryV(text),
+      phase: /single[-\s]?phase|1[-\s]?ph/i.test(text)
+        ? 1
+        : /three[-\s]?phase|3[-\s]?ph|480y\/277|208y\/120|delta/i.test(text)
+          ? 3
+          : null,
+      quoted_oem: OEMS.find((oem) => new RegExp(`\\b${oem}\\b`, "i").test(text)) ?? null,
+      quoted_lead_time_weeks: parseLeadTimeWeeks(text),
+    };
+
+    const key = `${item.kva}-${item.primary_kv}-${item.secondary_v}-${item.quoted_lead_time_weeks}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      items.push(item);
+    }
+  }
+  return items;
+}
