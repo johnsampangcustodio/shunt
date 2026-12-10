@@ -49,30 +49,7 @@ interface ExtractedBomItem {
 
 const KVA_OPTIONS = [500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 5000];
 const PRIMARY_KV_OPTIONS = [12.47, 13.2, 13.8, 14.4, 34.5];
-const SECONDARY_V_OPTIONS = ["480Y/277", "208Y/120", "480"];
-
-const SAMPLE_BOM_ITEMS: ExtractedBomItem[] = [
-  {
-    label: "TX-1A // 2500 kVA Pad-Mount (Eaton — 54 wks)",
-    kva: 2500,
-    primary_kv: 14.4,
-    primary_config: "delta",
-    secondary_v: "480Y/277",
-    phase: 3,
-    quoted_oem: "Eaton",
-    quoted_lead_time_weeks: 54,
-  },
-  {
-    label: "TX-2B // 1500 kVA Pad-Mount (Schneider — 44 wks)",
-    kva: 1500,
-    primary_kv: 14.4,
-    primary_config: "delta",
-    secondary_v: "480Y/277",
-    phase: 3,
-    quoted_oem: "Schneider",
-    quoted_lead_time_weeks: 44,
-  },
-];
+const SECONDARY_V_OPTIONS = ["480Y/277", "208Y/120", "480", "4160"];
 
 function formatVerifiedAgo(iso?: string): string | null {
   if (!iso) return null;
@@ -205,67 +182,91 @@ export default function ShuntDashboard() {
     await runMatch();
   };
 
-  const applyBomItemAndSearch = async (item: ExtractedBomItem, idx: number) => {
-    setSelectedBomIdx(idx);
-    const nextKva = item.kva ?? kva;
-    const nextKv = item.primary_kv ?? primaryKv;
-    const nextConfig: "any" | "delta" | "wye" = item.primary_config ?? "any";
-    const nextSecondary = item.secondary_v ?? secondaryV;
-    const nextPhase = item.phase ?? 3;
+  const applyBomItemAndSearch = useCallback(
+    async (item: ExtractedBomItem, idx: number) => {
+      setSelectedBomIdx(idx);
+      const nextKva = item.kva ?? kva;
+      const nextKv = item.primary_kv ?? primaryKv;
+      const nextConfig: "any" | "delta" | "wye" = item.primary_config ?? "any";
+      const nextSecondary = item.secondary_v ?? secondaryV;
+      const nextPhase = item.phase ?? 3;
 
-    setKva(nextKva);
-    setPrimaryKv(nextKv);
-    setPrimaryConfig(nextConfig);
-    setSecondaryV(nextSecondary);
-    setPhase(nextPhase);
+      setKva(nextKva);
+      setPrimaryKv(nextKv);
+      setPrimaryConfig(nextConfig);
+      setSecondaryV(nextSecondary);
+      setPhase(nextPhase);
 
-    await runMatch({
-      kva: nextKva,
-      primary_kv: nextKv,
-      primary_config: nextConfig,
-      secondary_v: nextSecondary,
-      phase: nextPhase,
-    });
-  };
+      await runMatch({
+        kva: nextKva,
+        primary_kv: nextKv,
+        primary_config: nextConfig,
+        secondary_v: nextSecondary,
+        phase: nextPhase,
+      });
+    },
+    [kva, primaryKv, secondaryV, runMatch]
+  );
+
+  const parseQuoteFile = useCallback(
+    async (file: File) => {
+      setIsParsingPdf(true);
+      setErrorMsg(null);
+      setBomItems([]);
+      setSelectedBomIdx(null);
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch("/api/parse-quote", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to parse quote PDF.");
+        }
+
+        const items = (data.items ?? []) as ExtractedBomItem[];
+        setBomItems(items);
+        await fetchStats();
+
+        if (items.length === 0) {
+          setErrorMsg("No pad-mount or distribution transformer line items found in PDF.");
+        } else {
+          await applyBomItemAndSearch(items[0], 0);
+        }
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "PDF extraction failed.");
+      } finally {
+        setIsParsingPdf(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    },
+    [applyBomItemAndSearch, fetchStats]
+  );
 
   const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    await parseQuoteFile(file);
+  };
 
+  const handleLoadSamplePdf = async () => {
     setIsParsingPdf(true);
     setErrorMsg(null);
-    setBomItems([]);
-    setSelectedBomIdx(null);
-
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/parse-quote", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to parse quote PDF.");
-      }
-
-      const items = (data.items ?? []) as ExtractedBomItem[];
-      setBomItems(items);
-      await fetchStats();
-
-      if (items.length === 0) {
-        setErrorMsg("No pad-mount or distribution transformer line items found in PDF.");
-      } else {
-        await applyBomItemAndSearch(items[0], 0);
-      }
+      const res = await fetch("/sample-quote.pdf");
+      if (!res.ok) throw new Error("Failed to load sample quote PDF.");
+      const blob = await res.blob();
+      const file = new File([blob], "sample-quote.pdf", { type: "application/pdf" });
+      await parseQuoteFile(file);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "PDF extraction failed.");
-    } finally {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load sample PDF.");
       setIsParsingPdf(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
     }
   };
 
@@ -494,12 +495,8 @@ export default function ShuntDashboard() {
 
               <button
                 type="button"
-                disabled={isSearching}
-                onClick={async () => {
-                  setErrorMsg(null);
-                  setBomItems(SAMPLE_BOM_ITEMS);
-                  await applyBomItemAndSearch(SAMPLE_BOM_ITEMS[0], 0);
-                }}
+                disabled={isParsingPdf || isSearching}
+                onClick={handleLoadSamplePdf}
                 className="bg-[#F4F5F7] hover:bg-[#E6E8EC] disabled:opacity-60 text-[#0D0F12] border border-[#0D0F12] font-mono text-xs font-bold uppercase tracking-wider px-4 h-11 cursor-pointer transition-colors"
               >
                 LOAD SAMPLE DELAYED QUOTE
