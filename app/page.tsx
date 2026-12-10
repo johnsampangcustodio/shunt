@@ -49,7 +49,7 @@ interface ExtractedBomItem {
 
 const KVA_OPTIONS = [500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 5000];
 const PRIMARY_KV_OPTIONS = [12.47, 13.2, 13.8, 14.4, 34.5];
-const SECONDARY_V_OPTIONS = ["480Y/277", "208Y/120", "480", "4160"];
+const SECONDARY_V_OPTIONS = ["480Y/277", "208Y/120", "480", "4160", "4160Y/2400"];
 
 function formatVerifiedAgo(iso?: string): string | null {
   if (!iso) return null;
@@ -70,11 +70,14 @@ export default function ShuntDashboard() {
   const [isSearching, setIsSearching] = useState(false);
   const [isParsingPdf, setIsParsingPdf] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [pdfStatusNote, setPdfStatusNote] = useState<string | null>(null);
 
   const [bomItems, setBomItems] = useState<ExtractedBomItem[]>([]);
   const [selectedBomIdx, setSelectedBomIdx] = useState<number | null>(null);
 
   const [matchResult, setMatchResult] = useState<MatchResponse | null>(null);
+  const [allInventory, setAllInventory] = useState<MatchUnit[]>([]);
+  const [showAllInventory, setShowAllInventory] = useState(false);
 
   // Inquiry Modal state
   const [inquiryUnit, setInquiryUnit] = useState<MatchUnit | null>(null);
@@ -132,6 +135,17 @@ export default function ShuntDashboard() {
       })
       .catch(() => {
         // Ignore initial auto-match failure when DB is not yet configured
+      });
+
+    fetch("/api/inventory", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { units?: MatchUnit[] } | null) => {
+        if (!cancelled && data?.units) {
+          setAllInventory(data.units);
+        }
+      })
+      .catch(() => {
+        // Ignore inventory preload failure when DB is not yet configured
       });
 
     return () => {
@@ -212,6 +226,7 @@ export default function ShuntDashboard() {
     async (file: File) => {
       setIsParsingPdf(true);
       setErrorMsg(null);
+      setPdfStatusNote(null);
       setBomItems([]);
       setSelectedBomIdx(null);
 
@@ -231,6 +246,16 @@ export default function ShuntDashboard() {
         const items = (data.items ?? []) as ExtractedBomItem[];
         setBomItems(items);
         await fetchStats();
+
+        if (data.already_indexed) {
+          setPdfStatusNote("PDF PREVIOUSLY INDEXED — DEDUPLICATED AGAINST CROWDSOURCED LEAD-TIME INDEX.");
+        } else if (typeof data.quotes_recorded === "number" && data.quotes_recorded > 0) {
+          setPdfStatusNote(
+            `INDEXED ${data.quotes_recorded} NEW CROWDSOURCED OEM LEAD-TIME ${
+              data.quotes_recorded === 1 ? "QUOTE" : "QUOTES"
+            }.`
+          );
+        }
 
         if (items.length === 0) {
           setErrorMsg("No pad-mount or distribution transformer line items found in PDF.");
@@ -501,8 +526,30 @@ export default function ShuntDashboard() {
               >
                 LOAD SAMPLE DELAYED QUOTE
               </button>
+
+              {allInventory.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllInventory((prev) => !prev)}
+                  className={`font-mono text-xs font-bold uppercase tracking-wider px-4 h-11 border border-[#0D0F12] cursor-pointer transition-colors ${
+                    showAllInventory
+                      ? "bg-[#0D0F12] text-[#FFFFFF]"
+                      : "bg-[#FFFFFF] hover:bg-[#F4F5F7] text-[#0D0F12]"
+                  }`}
+                >
+                  {showAllInventory
+                    ? `HIDE FULL INDEX (${allInventory.length})`
+                    : `BROWSE ALL IN-STOCK (${allInventory.length})`}
+                </button>
+              )}
             </div>
           </form>
+
+          {pdfStatusNote && (
+            <div className="mt-4 border border-[#0D0F12] bg-[#D4FF00] text-[#0D0F12] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wide">
+              TELEMETRY // {pdfStatusNote}
+            </div>
+          )}
 
           {/* MULTI-ITEM PDF LINE SELECTOR BAR */}
           {bomItems.length > 0 && (
@@ -575,6 +622,15 @@ export default function ShuntDashboard() {
                 <p className="text-xs text-[#4A5058] mt-1">
                   Try relaxing Primary Config to &ldquo;Any&rdquo; or adjusting Primary kV / Secondary V.
                 </p>
+                {allInventory.length > 0 && !showAllInventory && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllInventory(true)}
+                    className="mt-4 bg-[#0D0F12] text-[#FFFFFF] font-mono text-xs font-bold uppercase tracking-wider px-4 py-2.5 cursor-pointer"
+                  >
+                    BROWSE ALL {allInventory.length} VERIFIED IN-STOCK UNITS
+                  </button>
+                )}
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
@@ -705,6 +761,104 @@ export default function ShuntDashboard() {
                 </tbody>
               </table>
             )}
+          </section>
+        )}
+
+        {/* FULL VERIFIED IN-STOCK INVENTORY INDEX */}
+        {showAllInventory && allInventory.length > 0 && (
+          <section className="bg-[#FFFFFF] border border-[#0D0F12] overflow-x-auto">
+            <div className="px-5 py-3 bg-[#F4F5F7] border-b-[3px] border-[#0D0F12] flex items-center justify-between">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-wider">
+                ALL VERIFIED IN-STOCK UNITS ({allInventory.length}) // CLICK SPEC TO RUN MATCH
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAllInventory(false)}
+                className="border border-[#0D0F12] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer"
+              >
+                CLOSE
+              </button>
+            </div>
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#0D0F12] bg-[#F4F5F7] text-[11px] font-bold uppercase tracking-wider">
+                  <th className="py-2.5 px-4 border-r border-[#0D0F12]">Rating</th>
+                  <th className="py-2.5 px-4 border-r border-[#0D0F12]">Primary kV &amp; Config</th>
+                  <th className="py-2.5 px-4 border-r border-[#0D0F12]">Secondary V</th>
+                  <th className="py-2.5 px-4 border-r border-[#0D0F12]">Condition / OEM</th>
+                  <th className="py-2.5 px-4 border-r border-[#0D0F12]">Dealer &amp; Stock ID</th>
+                  <th className="py-2.5 px-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#0D0F12] text-xs">
+                {allInventory.map((unit) => (
+                  <tr key={unit._id} className="hover:bg-[#F9FAFB]">
+                    <td className="py-3 px-4 border-r border-[#0D0F12] font-mono font-bold">
+                      {unit.kva} kVA
+                    </td>
+                    <td className="py-3 px-4 border-r border-[#0D0F12] font-mono">
+                      {unit.primary_kv_options.join(" / ")} kV{" "}
+                      {unit.primary_config ? `(${unit.primary_config.toUpperCase()})` : "(N/A)"}
+                    </td>
+                    <td className="py-3 px-4 border-r border-[#0D0F12] font-mono">
+                      {unit.secondary_v ?? "N/A"}
+                    </td>
+                    <td className="py-3 px-4 border-r border-[#0D0F12] uppercase">
+                      {unit.condition ? unit.condition.replace("_", " ") : "SURPLUS"}
+                      {unit.manufacturer ? ` · ${unit.manufacturer}` : ""}
+                    </td>
+                    <td className="py-3 px-4 border-r border-[#0D0F12]">
+                      <div className="font-bold uppercase">{unit.dealer}</div>
+                      <div className="font-mono text-[#4A5058]">{unit.stock_id}</div>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextKv = unit.primary_kv_options[0] ?? primaryKv;
+                            const nextCfg: "any" | "delta" | "wye" =
+                              unit.primary_config ?? "any";
+                            const nextSec = unit.secondary_v ?? secondaryV;
+                            const nextPhase = unit.phase ?? 3;
+                            setKva(unit.kva);
+                            setPrimaryKv(nextKv);
+                            setPrimaryConfig(nextCfg);
+                            setSecondaryV(nextSec);
+                            setPhase(nextPhase);
+                            await runMatch({
+                              kva: unit.kva,
+                              primary_kv: nextKv,
+                              primary_config: nextCfg,
+                              secondary_v: nextSec,
+                              phase: nextPhase,
+                            });
+                          }}
+                          className="bg-[#0038FF] hover:bg-[#0029C7] text-[#FFFFFF] font-mono text-[11px] font-bold uppercase px-2.5 py-1.5 cursor-pointer"
+                        >
+                          MATCH SPEC
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openInquiryModal(unit)}
+                          className="border border-[#0D0F12] bg-[#FFFFFF] hover:bg-[#F4F5F7] font-mono text-[11px] font-bold uppercase px-2.5 py-1.5 cursor-pointer"
+                        >
+                          INQUIRE
+                        </button>
+                        <a
+                          href={unit.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="border border-[#0D0F12] bg-[#F4F5F7] hover:bg-[#E6E8EC] font-mono text-[11px] font-bold uppercase px-2.5 py-1.5"
+                        >
+                          LISTING
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
         )}
       </main>

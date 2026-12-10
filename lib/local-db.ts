@@ -50,10 +50,22 @@ function matchesCondition(value: unknown, condition: unknown): boolean {
       if (!Array.isArray(value)) return false;
       return value.some((el) => matchesCondition(el, ops.$elemMatch));
     }
-    if ("$lte" in ops && (typeof value !== "number" || value > Number(ops.$lte))) {
+    if ("$in" in ops) {
+      return Array.isArray(ops.$in) && ops.$in.includes(value);
+    }
+    if ("$ne" in ops && value === ops.$ne) {
+      return false;
+    }
+    if ("$gt" in ops && (typeof value !== "number" || value <= Number(ops.$gt))) {
       return false;
     }
     if ("$gte" in ops && (typeof value !== "number" || value < Number(ops.$gte))) {
+      return false;
+    }
+    if ("$lt" in ops && (typeof value !== "number" || value >= Number(ops.$lt))) {
+      return false;
+    }
+    if ("$lte" in ops && (typeof value !== "number" || value > Number(ops.$lte))) {
       return false;
     }
     return true;
@@ -62,9 +74,12 @@ function matchesCondition(value: unknown, condition: unknown): boolean {
 }
 
 function matchesFilter(doc: LocalDoc, filter: Record<string, unknown>): boolean {
-  return Object.entries(filter).every(([key, condition]) =>
-    matchesCondition(doc[key], condition)
-  );
+  return Object.entries(filter).every(([key, condition]) => {
+    if (key === "$or" && Array.isArray(condition)) {
+      return condition.some((sub) => matchesFilter(doc, sub as Record<string, unknown>));
+    }
+    return matchesCondition(doc[key], condition);
+  });
 }
 
 function makeObjectIdHex(): string {

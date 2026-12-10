@@ -182,13 +182,13 @@
   },
   {
     "stock_id": "MUSED-375",
-    "title": "3750 kVA Padmount Transformer - 12.47kV to 4.16Y/2.4 k",
+    "title": "3750 kVA Padmount Transformer - 12.47kV to 4160Y/2400",
     "kva": 3750,
     "primary_kv_options": [
       12.47
     ],
     "primary_config": null,
-    "secondary_v": "4.16Y/2.4 k",
+    "secondary_v": "4160Y/2400",
     "phase": 3,
     "feed_type": null,
     "fluid": null,

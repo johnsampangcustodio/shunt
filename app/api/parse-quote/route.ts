@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { extractText } from "unpdf";
@@ -28,9 +29,13 @@ function parseKvaFromText(text: string): number | null {
 }
 
 function parsePrimaryKvFromText(text: string): number | null {
-  const kvMatch = text.match(/\b(34\.5|24\.94|14\.4|13\.8|13\.2|12\.47|4\.16)\s*kV\b/i);
+  const kvMatch = text.match(
+    /\b(34\.5|24\.94|14\.4|13\.8|13\.2|12\.47|4\.16)\s*(?:Y|GRDY)?(?:\s*\/\s*[\d.]+)?\s*kV\b/i
+  );
   if (kvMatch) return parseFloat(kvMatch[1]);
-  const voltMatch = text.match(/\b(34500|24940|14400|13800|13200|12470|4160)\s*V?\b/i);
+  const voltMatch = text.match(
+    /\b(34500|24940|14400|13800|13200|12470|4160)\s*(?:Y|GRDY)?\s*V?\b/i
+  );
   if (voltMatch) return Number((parseInt(voltMatch[1], 10) / 1000).toFixed(2));
   return null;
 }
@@ -39,7 +44,20 @@ function parseSecondaryVFromText(text: string): string | null {
   if (/480\s*Y\s*\/\s*277/i.test(text)) return "480Y/277";
   if (/208\s*Y\s*\/\s*120/i.test(text)) return "208Y/120";
   if (/240\s*\/\s*120/i.test(text)) return "240/120";
+  if (/4\.?160?\s*Y\s*\/\s*2\.?4/i.test(text)) return "4160Y/2400";
   if (/\b480\s*V?\b/i.test(text) && !/14400/i.test(text)) return "480";
+  return null;
+}
+
+function parsePrimaryConfig(text: string): "delta" | "wye" | null {
+  if (/\bdelta\b/i.test(text)) return "delta";
+  const withoutSecondaryWye = text
+    .replace(/480\s*Y\s*\/\s*277/gi, "")
+    .replace(/208\s*Y\s*\/\s*120/gi, "")
+    .replace(/4\.?160?\s*Y\s*\/\s*2\.?4\d*/gi, "");
+  if (/\bwye\b|grdy|\b\d+(?:\.\d+)?\s*y\b/i.test(withoutSecondaryWye)) {
+    return "wye";
+  }
   return null;
 }
 
@@ -85,11 +103,7 @@ function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
     if (!kva) continue;
 
     const primary_kv = parsePrimaryKvFromText(windowText);
-    const primary_config: "delta" | "wye" | null = /\bdelta\b/i.test(windowText)
-      ? "delta"
-      : /\bwye\b|grdy|480y/i.test(windowText) && !/480y\/277/i.test(windowText)
-        ? "wye"
-        : null;
+    const primary_config = parsePrimaryConfig(windowText);
     const secondary_v = parseSecondaryVFromText(windowText);
     const phase: 1 | 3 | null = /single[-\s]?phase|1[-\s]?ph/i.test(windowText)
       ? 1
@@ -109,7 +123,7 @@ function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
     });
   }
 
-  // Deduplicate by kva + primary_kv + secondary_v
+  // Deduplicate by kva + primary_kv + secondary_v + lead_time
   const seen = new Set<string>();
   return items.filter((item) => {
     const key = `${item.kva}-${item.primary_kv}-${item.secondary_v}-${item.quoted_lead_time_weeks}`;
@@ -149,6 +163,8 @@ export async function POST(req: NextRequest) {
     }
 
     const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const sourceHash = createHash("sha256").update(buffer).digest("hex");
     let items: ExtractedBomItem[] = [];
 
     if (isPlaceholderAnthropicKey(process.env.ANTHROPIC_API_KEY)) {
@@ -157,7 +173,7 @@ export async function POST(req: NextRequest) {
       });
       items = extractBomItemsLocally(text);
     } else {
-      const base64Pdf = Buffer.from(arrayBuffer).toString("base64");
+      const base64Pdf = buffer.toString("base64");
       const anthropic = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
       });
@@ -201,7 +217,7 @@ export async function POST(req: NextRequest) {
       items = Array.isArray(parsed.items) ? parsed.items : [];
     }
 
-    // Crowdsourced Lead-Time Loop: insert anonymized lead-time observations
+    // Crowdsourced Lead-Time Loop: deduplicate by PDF SHA-256 hash so repeats never inflate counts
     const leadTimeRecords = items
       .filter(
         (item) =>
@@ -217,15 +233,30 @@ export async function POST(req: NextRequest) {
         oem: item.quoted_oem ?? null,
         lead_time_weeks: item.quoted_lead_time_weeks,
         source: "user_quote_pdf",
+        source_hash: sourceHash,
         observed_at: new Date().toISOString(),
       }));
 
+    let quotes_recorded = 0;
+    let already_indexed = false;
+
     if (leadTimeRecords.length > 0) {
       const db = await getShuntDb();
-      await db.collection("lead_times").insertMany(leadTimeRecords);
+      const existing = await db
+        .collection("lead_times")
+        .find({ source_hash: sourceHash })
+        .project({ _id: 1 })
+        .toArray();
+
+      if (existing.length > 0) {
+        already_indexed = true;
+      } else {
+        await db.collection("lead_times").insertMany(leadTimeRecords);
+        quotes_recorded = leadTimeRecords.length;
+      }
     }
 
-    return NextResponse.json({ items });
+    return NextResponse.json({ items, quotes_recorded, already_indexed });
   } catch (error) {
     console.error("POST /api/parse-quote error:", error);
     return NextResponse.json(

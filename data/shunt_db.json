@@ -18,7 +18,7 @@
       "dealer": "Miami Transformers",
       "source_url": "https://miamitransformers.com/inventory/2500-kva-three-phase-padmount",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "b04e8201028fcacbd6017bdb"
     },
     {
@@ -39,7 +39,7 @@
       "dealer": "Miami Transformers",
       "source_url": "https://miamitransformers.com/inventory/2000-kva-three-phase-padmount",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "471cc835ceb7b668378c07bc"
     },
     {
@@ -60,7 +60,7 @@
       "dealer": "Miami Transformers",
       "source_url": "https://miamitransformers.com/inventory/2000-kva-three-phase-padmount-2",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "934c10ad2590408cfda6277a"
     },
     {
@@ -81,7 +81,7 @@
       "dealer": "Miami Transformers",
       "source_url": "https://miamitransformers.com/inventory/1500-kva-three-phase-padmount",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "449c6e7361266ba8e6f052be"
     },
     {
@@ -102,7 +102,7 @@
       "dealer": "Miami Transformers",
       "source_url": "https://miamitransformers.com/inventory/1500-kva-three-phase-padmount-2",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "6006df579c981bc21085cae4"
     },
     {
@@ -123,7 +123,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/qxg-3500-kva-13800-480y-277-padmount/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "9c48354fa67daf4922969c86"
     },
     {
@@ -145,7 +145,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/abb-1000-kva-24940-480y-277-padmount/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "2da0f5e1742b9de78d214099"
     },
     {
@@ -166,7 +166,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/1000-1120-kva-reconditioned-4160-480y-277v/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "b50cb84681d43da0e5657cef"
     },
     {
@@ -187,7 +187,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/mused-5-1-500-kva-schneider/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "8b8e5f0f5046899939501cc6"
     },
     {
@@ -208,18 +208,18 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/mused-2-2-000-kva-schneider/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "934f4eaafecca0de8e2ecd84"
     },
     {
       "stock_id": "MUSED-375",
-      "title": "3750 kVA Padmount Transformer - 12.47kV to 4.16Y/2.4 k",
+      "title": "3750 kVA Padmount Transformer - 12.47kV to 4160Y/2400",
       "kva": 3750,
       "primary_kv_options": [
         12.47
       ],
       "primary_config": null,
-      "secondary_v": "4.16Y/2.4 k",
+      "secondary_v": "4160Y/2400",
       "phase": 3,
       "feed_type": null,
       "fluid": null,
@@ -229,7 +229,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/mused-375-3-750-kva-schneider/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "542f26371812108cf1fad6d2"
     },
     {
@@ -250,7 +250,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/sunbelt-solomon-1000-kva-34-5-kv-480y-277v-padmount-houston/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "e8aa14b88c47b2cdcac053ed"
     },
     {
@@ -271,7 +271,7 @@
       "dealer": "Transformer Traders",
       "source_url": "https://transformertraders.com/transformers/sunbelt-solomon-1500-kva-34-5-kv-480y-277v-padmount-houston/",
       "est_ship_weeks": 2,
-      "scraped_at": "2026-12-10T23:27:26.780693+00:00",
+      "scraped_at": "2026-12-10T23:39:12.832366+00:00",
       "_id": "0fbd715e5e6a2d31a87764a7"
     }
   ],
@@ -283,7 +283,7 @@
       "oem": "Eaton",
       "lead_time_weeks": 42,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "6b02e5d7ad4069c6d1a494c7"
     },
     {
@@ -293,7 +293,7 @@
       "oem": "Schneider",
       "lead_time_weeks": 42,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "10da0b23c052d0bbd98005e6"
     },
     {
@@ -303,7 +303,7 @@
       "oem": "ABB",
       "lead_time_weeks": 42,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "578ee44c77beb1d93626fad2"
     },
     {
@@ -313,7 +313,7 @@
       "oem": "Hitachi",
       "lead_time_weeks": 42,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "ed5dfe936befcd03124e9725"
     },
     {
@@ -323,7 +323,7 @@
       "oem": "Eaton",
       "lead_time_weeks": 52,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "009e946947c9a11a95b51166"
     },
     {
@@ -333,7 +333,7 @@
       "oem": "Schneider",
       "lead_time_weeks": 52,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "ac3a3342632ad8dfde2011b4"
     },
     {
@@ -343,7 +343,7 @@
       "oem": "ABB",
       "lead_time_weeks": 52,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "0bf5e831357dd4c21133e1af"
     },
     {
@@ -353,7 +353,7 @@
       "oem": "Hitachi",
       "lead_time_weeks": 52,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "772623ca930520a62b7756d8"
     },
     {
@@ -363,7 +363,7 @@
       "oem": "Eaton",
       "lead_time_weeks": 64,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "5bcd9a5a0caf14a7bd12602f"
     },
     {
@@ -373,7 +373,7 @@
       "oem": "Schneider",
       "lead_time_weeks": 64,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "797372fc62821aa5da4fcbb7"
     },
     {
@@ -383,7 +383,7 @@
       "oem": "ABB",
       "lead_time_weeks": 64,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "1f11777326d39e401faf9de6"
     },
     {
@@ -393,7 +393,7 @@
       "oem": "Hitachi",
       "lead_time_weeks": 64,
       "source": "benchmark_2026",
-      "observed_at": "2026-12-10T23:27:27.063997+00:00",
+      "observed_at": "2026-12-10T23:39:13.098349+00:00",
       "_id": "fc926cc718045ce5ab58ef54"
     }
   ],

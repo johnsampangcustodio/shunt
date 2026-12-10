@@ -6,10 +6,12 @@ export const EXTRACT_BOM_SYSTEM_PROMPT = `You extract delayed transformer line i
 
 RULES:
 1. Extract ALL pad-mount or distribution transformer line items into the \`items\` array.
-2. Convert MVA to integer kVA and primary voltages to float kV.
-3. Extract \`quoted_lead_time_weeks\` as an integer (e.g., "52-56 weeks" -> 54; "14 months" -> 60). If absent, pass null.
-4. Extract \`quoted_oem\` (e.g., "Eaton", "Schneider", "ABB", "Hitachi") if present, else null.
-5. Never hallucinate missing values; pass null.`;
+2. Convert MVA to integer kVA and primary voltages to float kV (e.g. "24,940Y/14,400" -> 14.4 or 24.94, "13,200Y/7,620" -> 13.2).
+3. Set \`primary_config\` to "delta", "wye" (when primary includes "Y", "GRDY", or "Wye"), or null if unstated.
+4. Standardize \`secondary_v\` to "480Y/277", "208Y/120", "480", "4160", or "4160Y/2400" when applicable.
+5. Extract \`quoted_lead_time_weeks\` as an integer (e.g., "52-56 weeks" -> 54; "14 months" -> 60). If absent, pass null.
+6. Extract \`quoted_oem\` (e.g., "Eaton", "Schneider", "ABB", "Hitachi") if present, else null.
+7. Never hallucinate missing values; pass null.`;
 
 export const EXTRACT_BOM_TOOL: Anthropic.Tool = {
   name: "extract_bom_transformers",

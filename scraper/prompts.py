@@ -5,9 +5,9 @@ RECORD_TRANSFORMER_SPEC_SYSTEM_PROMPT = """You are an electrical power equipment
 RULES:
 1. NEVER guess or infer missing electrical ratings. If a field is not explicitly stated, pass null.
 2. Convert MVA to integer kVA (e.g., "2.5 MVA" -> 2500).
-3. Extract ALL primary voltages as floats in kV inside `primary_kv_options` (e.g., "13.8/12.47 kV" -> [13.8, 12.47], "14400 Delta" -> [14.4]).
-4. Standardize `secondary_v` to "480Y/277", "208Y/120", "480", or "240/120" when applicable.
-5. Set `primary_config` to "delta", "wye", or null. Never guess Delta vs Wye."""
+3. Extract ALL primary voltages as floats in kV inside `primary_kv_options` (e.g., "13.8/12.47 kV" -> [13.8, 12.47], "14400 Delta" -> [14.4], "24,940Y/14,400 V" -> [24.94, 14.4]).
+4. Standardize `secondary_v` to "480Y/277", "208Y/120", "480", "240/120", "4160", or "4160Y/2400" when applicable.
+5. Set `primary_config` to "delta", "wye", or null. Treat primary "Y" / "GRDY" (e.g. "24,940Y/14,400" or "13.2Y/7.62") as "wye"; never guess Delta vs Wye when unstated."""
 
 RECORD_TRANSFORMER_SPEC_TOOL = {
     "name": "record_transformer_spec",

@@ -38,6 +38,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const emailTrimmed = body.buyer_email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
+      return NextResponse.json(
+        { error: "Invalid buyer_email format." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.needed_by_date) || Number.isNaN(Date.parse(body.needed_by_date))) {
+      return NextResponse.json(
+        { error: "Invalid needed_by_date format (expected YYYY-MM-DD)." },
+        { status: 400 }
+      );
+    }
+
     const db = await getShuntDb();
 
     let unitIdValue: ObjectId | string | null = body.unit_id ?? null;

@@ -75,6 +75,8 @@ def standardize_secondary_v(lv_text: str) -> Optional[str]:
         return "208Y/120"
     if re.search(r"240\s*/\s*120|120\s*/\s*240", clean, re.IGNORECASE):
         return "240/120"
+    if re.search(r"4\.?160?\s*Y\s*/\s*2\.?4", clean, re.IGNORECASE):
+        return "4160Y/2400"
     if re.search(r"\b480\b", clean):
         return "480"
     if re.search(r"4\.16\s*k", lv_text, re.IGNORECASE):
