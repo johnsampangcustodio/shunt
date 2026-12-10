@@ -25,6 +25,11 @@ export function getMongoClientPromise(): Promise<MongoClient> {
 export async function getShuntDb(): Promise<Db | LocalShuntDb> {
   const uri = process.env.MONGODB_URI;
   if (isPlaceholderMongoUri(uri)) {
+    if (process.env.VERCEL === "1") {
+      throw new Error(
+        "MONGODB_URI must be configured in Vercel environment variables (local JSON store is read-only on serverless)."
+      );
+    }
     return getLocalShuntDb();
   }
   const client = await getMongoClientPromise();

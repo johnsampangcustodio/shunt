@@ -24,6 +24,7 @@ interface MatchUnit {
   manufacturer: string | null;
   quantity_available: number | null;
   est_ship_weeks: number;
+  scraped_at?: string;
   match_type: "EXACT" | "OVERSIZE";
   engineering_flags: string[];
   weeks_saved: number;
@@ -49,6 +50,37 @@ interface ExtractedBomItem {
 const KVA_OPTIONS = [500, 750, 1000, 1500, 2000, 2500, 3000, 3500, 5000];
 const PRIMARY_KV_OPTIONS = [12.47, 13.2, 13.8, 14.4, 34.5];
 const SECONDARY_V_OPTIONS = ["480Y/277", "208Y/120", "480"];
+
+const SAMPLE_BOM_ITEMS: ExtractedBomItem[] = [
+  {
+    label: "TX-1A // 2500 kVA Pad-Mount (Eaton — 54 wks)",
+    kva: 2500,
+    primary_kv: 14.4,
+    primary_config: "delta",
+    secondary_v: "480Y/277",
+    phase: 3,
+    quoted_oem: "Eaton",
+    quoted_lead_time_weeks: 54,
+  },
+  {
+    label: "TX-2B // 1500 kVA Pad-Mount (Schneider — 44 wks)",
+    kva: 1500,
+    primary_kv: 14.4,
+    primary_config: "delta",
+    secondary_v: "480Y/277",
+    phase: 3,
+    quoted_oem: "Schneider",
+    quoted_lead_time_weeks: 44,
+  },
+];
+
+function formatVerifiedAgo(iso?: string): string | null {
+  if (!iso) return null;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  const diffDays = Math.max(0, Math.floor((Date.now() - ts) / (1000 * 60 * 60 * 24)));
+  return diffDays === 0 ? "VERIFIED TODAY" : `VERIFIED ${diffDays}D AGO`;
+}
 
 export default function ShuntDashboard() {
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -103,6 +135,28 @@ export default function ShuntDashboard() {
       .catch(() => {
         // Ignore stats failure on initial load when DB is not yet configured
       });
+
+    fetch("/api/match", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kva: 2500,
+        primary_kv: 14.4,
+        primary_config: "any",
+        secondary_v: "480Y/277",
+        phase: 3,
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: MatchResponse | null) => {
+        if (!cancelled && data) {
+          setMatchResult(data);
+        }
+      })
+      .catch(() => {
+        // Ignore initial auto-match failure when DB is not yet configured
+      });
+
     return () => {
       cancelled = true;
     };
@@ -437,6 +491,19 @@ export default function ShuntDashboard() {
               >
                 {isParsingPdf ? "PARSING PDF VIA CLAUDE..." : "UPLOAD QUOTE / BOM PDF"}
               </button>
+
+              <button
+                type="button"
+                disabled={isSearching}
+                onClick={async () => {
+                  setErrorMsg(null);
+                  setBomItems(SAMPLE_BOM_ITEMS);
+                  await applyBomItemAndSearch(SAMPLE_BOM_ITEMS[0], 0);
+                }}
+                className="bg-[#F4F5F7] hover:bg-[#E6E8EC] disabled:opacity-60 text-[#0D0F12] border border-[#0D0F12] font-mono text-xs font-bold uppercase tracking-wider px-4 h-11 cursor-pointer transition-colors"
+              >
+                LOAD SAMPLE DELAYED QUOTE
+              </button>
             </div>
           </form>
 
@@ -597,6 +664,11 @@ export default function ShuntDashboard() {
                         {unit.quantity_available !== null && (
                           <div className="font-mono text-[11px] text-[#4A5058]">
                             QTY: {unit.quantity_available}
+                          </div>
+                        )}
+                        {formatVerifiedAgo(unit.scraped_at) && (
+                          <div className="font-mono text-[10px] text-[#0038FF] font-bold mt-0.5">
+                            {formatVerifiedAgo(unit.scraped_at)}
                           </div>
                         )}
                       </td>

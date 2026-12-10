@@ -206,6 +206,12 @@ def normalize_listing_local(listing: dict) -> Optional[dict]:
     if spec.kva is None or len(spec.primary_kv_options) == 0:
         return None
 
+    # Enforce v1 wedge: Three-Phase Pad-Mount Distribution Transformers (500 kVA to 5 MVA)
+    if spec.phase != 3 or spec.kva < 500 or spec.kva > 5000:
+        return None
+    if re.search(r"mobile\s+substation|pole-?mount", raw_text, re.IGNORECASE):
+        return None
+
     record = spec.model_dump()
     record["dealer"] = listing["dealer"]
     record["source_url"] = listing["source_url"]
@@ -241,6 +247,18 @@ def normalize_listing_claude(client: anthropic.Anthropic, listing: dict) -> Opti
 
     spec = TransformerSpec.model_validate(tool_block.input)
     if spec.kva is None or len(spec.primary_kv_options) == 0:
+        return None
+
+    # Enforce v1 wedge: Three-Phase Pad-Mount Distribution Transformers (500 kVA to 5 MVA)
+    if spec.phase != 3 or spec.kva < 500 or spec.kva > 5000:
+        return None
+    if re.search(r"mobile\s+substation|pole-?mount", listing.get("raw_text", ""), re.IGNORECASE):
+        return None
+
+    # Enforce v1 wedge: Three-Phase Pad-Mount Distribution Transformers (500 kVA to 5 MVA)
+    if spec.phase != 3 or spec.kva < 500 or spec.kva > 5000:
+        return None
+    if re.search(r"mobile\s+substation|pole-?mount", raw_text, re.IGNORECASE):
         return None
 
     record = spec.model_dump()

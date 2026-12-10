@@ -61,8 +61,8 @@ export async function POST(req: NextRequest) {
       .collection("lead_times")
       .find({
         category: "pad_mount_transformer",
-        kva_min: { $lte: kva },
-        kva_max: { $gte: kva },
+        kva_min: { $lte: kva * 1.25 },
+        kva_max: { $gte: kva * 0.75 },
       })
       .project({ lead_time_weeks: 1 })
       .toArray();
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     const oem_median_weeks = computeMedian(leadTimeValues);
     const lead_time_sample_count = leadTimeValues.length;
 
-    const candidates = (await db
+    const rawCandidates = (await db
       .collection("inventory")
       .find({
         phase,
@@ -91,6 +91,22 @@ export async function POST(req: NextRequest) {
         },
       })
       .toArray()) as InventoryUnit[];
+
+    const candidates = rawCandidates.filter((unit) => {
+      // Exclude sold-out units
+      if (unit.quantity_available !== null && unit.quantity_available <= 0) {
+        return false;
+      }
+      // Exclude hard Delta vs Wye winding mismatches
+      if (
+        primary_config !== "any" &&
+        unit.primary_config !== null &&
+        unit.primary_config !== primary_config
+      ) {
+        return false;
+      }
+      return true;
+    });
 
     const matches = candidates.map((unit) => {
       const engineering_flags: string[] = [];

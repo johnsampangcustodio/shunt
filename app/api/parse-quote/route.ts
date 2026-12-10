@@ -95,7 +95,7 @@ function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
       ? 1
       : /three[-\s]?phase|3[-\s]?ph|480y\/277|208y\/120|delta/i.test(windowText)
         ? 3
-        : 3;
+        : null;
 
     items.push({
       label: line.slice(0, 80),
@@ -165,6 +165,7 @@ export async function POST(req: NextRequest) {
       const response = await anthropic.messages.create({
         model: CLAUDE_MODEL,
         max_tokens: 4096,
+        temperature: 0,
         system: EXTRACT_BOM_SYSTEM_PROMPT,
         tools: [EXTRACT_BOM_TOOL],
         tool_choice: { type: "tool", name: "extract_bom_transformers" },
@@ -187,7 +188,7 @@ export async function POST(req: NextRequest) {
             ],
           },
         ],
-      });
+      } as Anthropic.MessageCreateParamsNonStreaming);
 
       const toolBlock = response.content.find(
         (block): block is Anthropic.ToolUseBlock =>
