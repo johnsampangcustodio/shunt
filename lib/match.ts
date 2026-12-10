@@ -60,7 +60,21 @@ function computeMedian(values: number[]): number {
     : sorted[mid];
 }
 
+export function normalizeSecondaryV(raw: string): string {
+  const compact = raw.trim().replace(/\s+/g, "").toUpperCase();
+  if (compact === "480Y/277" || compact === "480Y/277V") return "480Y/277";
+  if (compact === "208Y/120" || compact === "208Y/120V") return "208Y/120";
+  if (compact === "4160Y/2400" || compact === "4160Y/2400V") return "4160Y/2400";
+  if (compact === "480V" || compact === "480") return "480";
+  if (compact === "4160V" || compact === "4160") return "4160";
+  return raw.trim();
+}
+
 export async function runMatchQuery(db: ShuntDb, spec: MatchSpec) {
+  const kvMin = Number((spec.primary_kv - 0.1001).toFixed(4));
+  const kvMax = Number((spec.primary_kv + 0.1001).toFixed(4));
+  const secondaryV = normalizeSecondaryV(spec.secondary_v);
+
   const [leadTimeDocs, rawCandidates] = await Promise.all([
     db
       .collection("lead_times")
@@ -75,9 +89,9 @@ export async function runMatchQuery(db: ShuntDb, spec: MatchSpec) {
       .collection("inventory")
       .find({
         phase: spec.phase,
-        secondary_v: spec.secondary_v,
+        secondary_v: secondaryV,
         primary_kv_options: {
-          $elemMatch: { $gte: spec.primary_kv - 0.1, $lte: spec.primary_kv + 0.1 },
+          $elemMatch: { $gte: kvMin, $lte: kvMax },
         },
         kva: { $gte: spec.kva, $lte: spec.kva * 1.5 },
       })
@@ -111,7 +125,7 @@ export async function runMatchQuery(db: ShuntDb, spec: MatchSpec) {
         est_ship_weeks,
         match_type: isOversize ? ("OVERSIZE" as const) : ("EXACT" as const),
         engineering_flags,
-        weeks_saved: oem_median_weeks - est_ship_weeks,
+        weeks_saved: Math.max(0, oem_median_weeks - est_ship_weeks),
       };
     })
     .sort(

@@ -176,7 +176,12 @@ async def async_main() -> None:
         tasks = [normalize_listing_claude(client, sem, listing) for listing in raw_listings]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
-    normalized_units = [r for r in results if isinstance(r, dict)]
+    normalized_units = []
+    for idx, res in enumerate(results, start=1):
+        if isinstance(res, Exception):
+            print(f"[{idx}/{len(raw_listings)}] Error normalizing listing: {res}")
+        elif isinstance(res, dict):
+            normalized_units.append(res)
     NORMALIZED_OUTPUT_PATH.write_text(json.dumps(normalized_units, indent=2), encoding="utf-8")
     print(f"Saved {len(normalized_units)}/{len(raw_listings)} in-wedge normalized units to {NORMALIZED_OUTPUT_PATH}")
 

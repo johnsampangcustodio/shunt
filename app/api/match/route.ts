@@ -29,8 +29,17 @@ export async function POST(req: NextRequest) {
     if (![1, 3].includes(phase)) {
       return badRequest("Invalid phase: expected 1 or 3.");
     }
-    if (!Number.isFinite(kva) || kva <= 0 || !Number.isFinite(primary_kv) || primary_kv <= 0 || !secondary_v) {
-      return badRequest("Invalid spec parameters: kva, primary_kv, and secondary_v are required.");
+    if (
+      !Number.isFinite(kva) ||
+      kva < 1 ||
+      kva > 100000 ||
+      !Number.isFinite(primary_kv) ||
+      primary_kv < 0.1 ||
+      primary_kv > 500 ||
+      !secondary_v ||
+      secondary_v.length > 64
+    ) {
+      return badRequest("Invalid spec parameters: kva (1–100000), primary_kv (0.1–500), and secondary_v are required.");
     }
 
     const result = await runMatchQuery(await getShuntDb(), {

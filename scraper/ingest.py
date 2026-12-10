@@ -35,9 +35,13 @@ def ingest_local_db(docs: list[dict]) -> None:
     else:
         db_data = {"inventory": [], "lead_times": [], "inquiries": []}
 
+    scraped_dealers = {doc["dealer"] for doc in docs}
+    new_keys = {(doc["dealer"], doc["stock_id"], doc["source_url"]) for doc in docs}
+
     existing = {
         (d.get("dealer"), d.get("stock_id"), d.get("source_url")): d
         for d in db_data.get("inventory", [])
+        if d.get("dealer") not in scraped_dealers or (d.get("dealer"), d.get("stock_id"), d.get("source_url")) in new_keys
     }
 
     upserted = 0
@@ -112,9 +116,19 @@ def main() -> None:
     ]
 
     result = collection.bulk_write(operations)
+    # Remove stale units for scraped dealers that disappeared from the latest scrape
+    scraped_dealers = list({doc["dealer"] for doc in docs})
+    active_keys = {(doc["dealer"], doc["stock_id"], doc["source_url"]) for doc in docs}
+    stale_ids = [
+        d["_id"]
+        for d in collection.find({"dealer": {"$in": scraped_dealers}}, {"dealer": 1, "stock_id": 1, "source_url": 1})
+        if (d.get("dealer"), d.get("stock_id"), d.get("source_url")) not in active_keys
+    ]
+    if stale_ids:
+        collection.delete_many({"_id": {"$in": stale_ids}})
     print(
         f"Ingested {len(operations)} units into shunt.inventory "
-        f"(upserted={result.upserted_count}, modified={result.modified_count})"
+        f"(upserted={result.upserted_count}, modified={result.modified_count}, pruned={len(stale_ids)})"
     )
 
 

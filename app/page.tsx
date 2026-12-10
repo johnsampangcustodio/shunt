@@ -170,6 +170,7 @@ export default function ShuntDashboard() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSelectedBomIdx(null);
     await runMatch();
   };
 
@@ -201,8 +202,8 @@ export default function ShuntDashboard() {
 
   const parseQuoteFile = useCallback(
     async (file: File) => {
-      if (file.size > 10 * 1024 * 1024) {
-        setErrorMsg("PDF file exceeds 10 MB limit.");
+      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+        setErrorMsg("PDF file must be between 1 byte and 10 MB.");
         return;
       }
 
@@ -819,6 +820,8 @@ export default function ShuntDashboard() {
                             setPrimaryConfig(nextCfg);
                             setSecondaryV(nextSec);
                             setPhase(nextPhase);
+                            setSelectedBomIdx(null);
+                            setShowAllInventory(false);
                             await runMatch({
                               kva: unit.kva,
                               primary_kv: nextKv,
@@ -826,6 +829,7 @@ export default function ShuntDashboard() {
                               secondary_v: nextSec,
                               phase: nextPhase,
                             });
+                            window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
                           className="bg-[#0038FF] hover:bg-[#0029C7] text-[#FFFFFF] font-mono text-[11px] font-bold uppercase px-2.5 py-1.5 cursor-pointer"
                         >
@@ -921,7 +925,7 @@ export default function ShuntDashboard() {
                 <input
                   type="date"
                   required
-                  min={new Date().toISOString().slice(0, 10)}
+                  min={new Date().toLocaleDateString("en-CA")}
                   value={neededByDate}
                   onChange={(e) => setNeededByDate(e.target.value)}
                   className="w-full h-10 px-3 border border-[#0D0F12] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#0038FF]"

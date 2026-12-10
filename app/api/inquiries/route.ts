@@ -12,7 +12,7 @@ interface InquiryPayload {
   requested_spec?: {
     kva?: unknown;
     primary_kv?: unknown;
-    primary_config?: string;
+    primary_config?: unknown;
     secondary_v?: unknown;
     phase?: unknown;
   };
@@ -20,6 +20,8 @@ interface InquiryPayload {
   buyer_company?: string;
   needed_by_date?: string;
 }
+
+const MAX_LEN = 160;
 
 async function dispatchInquiryAlert(payload: Record<string, unknown>, summary: string) {
   const webhookUrl = process.env.ALERT_WEBHOOK_URL;
@@ -56,14 +58,30 @@ export async function POST(req: NextRequest) {
     if (!dealer || !stockId || !body.requested_spec || !buyerEmail || !buyerCompany || !neededByDate) {
       return badRequest("Missing required inquiry fields.");
     }
+    if ([dealer, stockId, buyerEmail, buyerCompany].some((s) => s.length > MAX_LEN)) {
+      return badRequest(`Inquiry fields must not exceed ${MAX_LEN} characters.`);
+    }
 
     const specKva = Number(body.requested_spec.kva);
     const specKv = Number(body.requested_spec.primary_kv);
     const specSec = typeof body.requested_spec.secondary_v === "string" ? body.requested_spec.secondary_v.trim() : "";
     const specPhase = Number(body.requested_spec.phase ?? 3);
+    const specConfig = body.requested_spec.primary_config ?? "any";
 
-    if (!Number.isFinite(specKva) || specKva <= 0 || !Number.isFinite(specKv) || specKv <= 0 || !specSec || ![1, 3].includes(specPhase)) {
-      return badRequest("Invalid requested_spec: kva, primary_kv, secondary_v, and phase (1 or 3) are required.");
+    if (
+      !Number.isFinite(specKva) ||
+      specKva < 1 ||
+      specKva > 100000 ||
+      !Number.isFinite(specKv) ||
+      specKv < 0.1 ||
+      specKv > 500 ||
+      !specSec ||
+      specSec.length > 64 ||
+      ![1, 3].includes(specPhase) ||
+      typeof specConfig !== "string" ||
+      !["any", "delta", "wye"].includes(specConfig)
+    ) {
+      return badRequest("Invalid requested_spec parameters.");
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) {
       return badRequest("Invalid buyer_email format.");
@@ -71,18 +89,34 @@ export async function POST(req: NextRequest) {
     if (!isValidCalendarDate(neededByDate)) {
       return badRequest("Invalid needed_by_date calendar date (expected YYYY-MM-DD).");
     }
-    if (neededByDate < new Date().toISOString().slice(0, 10)) {
+
+    const earliestGlobalToday = new Date(Date.now() - 12 * 3600 * 1000).toISOString().slice(0, 10);
+    if (neededByDate < earliestGlobalToday) {
       return badRequest("needed_by_date cannot be in the past.");
+    }
+
+    const db = await getShuntDb();
+    const matchedUnits = await db
+      .collection("inventory")
+      .find({ dealer, stock_id: stockId })
+      .project({ _id: 1, quantity_available: 1 })
+      .toArray();
+
+    if (matchedUnits.length === 0) {
+      return NextResponse.json({ error: "Matched inventory unit not found." }, { status: 404 });
+    }
+    const qty = matchedUnits[0].quantity_available;
+    if (typeof qty === "number" && qty <= 0) {
+      return NextResponse.json({ error: "Matched inventory unit is no longer available." }, { status: 409 });
     }
 
     const unitIdValue =
       typeof body.unit_id === "string" && ObjectId.isValid(body.unit_id)
         ? new ObjectId(body.unit_id)
-        : (body.unit_id ?? null);
+        : String(matchedUnits[0]._id);
 
     const created_at = new Date().toISOString();
-    const requested_spec = { ...body.requested_spec, kva: specKva, primary_kv: specKv, secondary_v: specSec, phase: specPhase };
-    const db = await getShuntDb();
+    const requested_spec = { kva: specKva, primary_kv: specKv, primary_config: specConfig, secondary_v: specSec, phase: specPhase };
     const { insertedId } = await db.collection("inquiries").insertOne({
       unit_id: unitIdValue,
       dealer,
@@ -98,7 +132,7 @@ export async function POST(req: NextRequest) {
       `⚡ **SHUNT SWAP INQUIRY**`,
       `**Company:** ${buyerCompany} (${buyerEmail})`,
       `**Needed By:** ${neededByDate}`,
-      `**Spec:** ${specKva} kVA | ${specKv} kV (${body.requested_spec.primary_config ?? "any"}) → ${specSec} | ${specPhase}-Phase`,
+      `**Spec:** ${specKva} kVA | ${specKv} kV (${specConfig}) → ${specSec} | ${specPhase}-Phase`,
       `**Matched Unit:** ${dealer} — Stock ID \`${stockId}\``,
     ].join("\n");
 

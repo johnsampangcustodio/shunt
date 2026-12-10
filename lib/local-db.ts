@@ -40,7 +40,9 @@ function readDb(): LocalDbSchema {
 function writeDb(data: LocalDbSchema): void {
   const dir = path.dirname(DB_FILE_PATH);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(DB_FILE_PATH, JSON.stringify(data, null, 2), "utf-8");
+  const tmpPath = `${DB_FILE_PATH}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), "utf-8");
+  fs.renameSync(tmpPath, DB_FILE_PATH);
   global._localShuntCache = { mtimeMs: fs.statSync(DB_FILE_PATH).mtimeMs, data };
 }
 
@@ -75,7 +77,7 @@ class LocalCursor {
   }
 
   async toArray(): Promise<LocalDoc[]> {
-    if (!this.projection) return this.docs;
+    if (!this.projection) return this.docs.map((doc) => ({ ...doc }));
     const keys = Object.entries(this.projection).filter(([, v]) => v === 1).map(([k]) => k);
     return this.docs.map((doc) => {
       const out: LocalDoc = {};
@@ -103,13 +105,18 @@ class LocalCollection {
   }
 
   async insertMany(docs: LocalDoc[]): Promise<{ insertedIds: string[] }> {
-    const db = readDb();
+    const current = readDb();
+    const next: LocalDbSchema = {
+      inventory: [...current.inventory],
+      lead_times: [...current.lead_times],
+      inquiries: [...current.inquiries],
+    };
     const insertedIds = docs.map((doc) => {
       const _id = doc._id ? String(doc._id) : randomBytes(12).toString("hex");
-      db[this.name].push({ ...doc, _id });
+      next[this.name].push({ ...doc, _id });
       return _id;
     });
-    writeDb(db);
+    writeDb(next);
     return { insertedIds };
   }
 }

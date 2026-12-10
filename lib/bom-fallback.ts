@@ -10,10 +10,18 @@ function parseKva(text: string): number | null {
 }
 
 function parsePrimaryKv(text: string): number | null {
-  const kv = text.match(/\b(34\.5|24\.94|14\.4|13\.8|13\.2|12\.47|4\.16)\s*(?:Y|GRDY)?(?:\s*\/\s*[\d.]+)?\s*kV\b/i);
-  if (kv) return parseFloat(kv[1]);
-  const v = text.match(/\b(34500|24940|14400|13800|13200|12470|4160)\s*(?:Y|GRDY)?\s*V?\b/i);
-  return v ? Number((parseInt(v[1], 10) / 1000).toFixed(2)) : null;
+  const clean = text.replace(/(?:480|208|240|120|4\.?160?)\s*Y\s*\/\s*(?:277|120|2\.?4\d*)\s*k?V?/gi, "");
+  const kv = clean.match(/\b(\d{1,2}(?:\.\d{1,2})?)\s*(?:Y|GRDY)?(?:\s*\/\s*[\d.]+)?\s*kV\b/i);
+  if (kv) {
+    const val = parseFloat(kv[1]);
+    if (val >= 1 && val <= 69) return val;
+  }
+  const v = clean.match(/\b(\d{4,5})\s*(?:Y|GRDY)?\s*V?\b/i);
+  if (v) {
+    const num = parseInt(v[1], 10);
+    if (num >= 1000 && num <= 69000) return Number((num / 1000).toFixed(2));
+  }
+  return null;
 }
 
 function parseSecondaryV(text: string): string | null {
@@ -49,7 +57,7 @@ export function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
     if (!/(kVA|MVA|pad[-\s]?mount|transformer)/i.test(line)) continue;
 
     const block = [line];
-    for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+    for (let j = i + 1; j < Math.min(lines.length, i + 6); j++) {
       if (/\b\d+(?:\.\d+)?\s*(?:kVA|MVA)\b/i.test(lines[j])) break;
       block.push(lines[j]);
     }
@@ -63,9 +71,9 @@ export function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
       primary_kv: parsePrimaryKv(text),
       primary_config: parsePrimaryConfig(text),
       secondary_v: parseSecondaryV(text),
-      phase: /single[-\s]?phase|1[-\s]?ph/i.test(text)
+      phase: /single[-\s]?phase|1[-\s]?ph(?:ase)?|1\s*[ØφP]\b/i.test(text)
         ? 1
-        : /three[-\s]?phase|3[-\s]?ph|480y\/277|208y\/120|delta/i.test(text)
+        : /three[-\s]?phase|3[-\s]?ph(?:ase)?|3\s*[ØφP]\b|480y\/277|208y\/120|delta/i.test(text)
           ? 3
           : null,
       quoted_oem: OEMS.find((oem) => new RegExp(`\\b${oem}\\b`, "i").test(text)) ?? null,
