@@ -97,8 +97,13 @@ function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
     const line = lines[i];
     if (!/(kVA|MVA|pad[-\s]?mount|transformer)/i.test(line)) continue;
 
-    // Combine current line with adjacent line in case specs wrap across lines
-    const windowText = [line, lines[i + 1] ?? ""].join(" ");
+    // Collect up to 4 lines for this line item, stopping before the next transformer kVA/MVA line
+    const blockLines = [line];
+    for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+      if (/\b\d+(?:\.\d+)?\s*(?:kVA|MVA)\b/i.test(lines[j])) break;
+      blockLines.push(lines[j]);
+    }
+    const windowText = blockLines.join(" ");
     const kva = parseKvaFromText(windowText);
     if (!kva) continue;
 
@@ -164,14 +169,27 @@ export async function POST(req: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      return NextResponse.json(
+        { error: "Invalid PDF file: missing %PDF- header." },
+        { status: 400 }
+      );
+    }
     const sourceHash = createHash("sha256").update(buffer).digest("hex");
     let items: ExtractedBomItem[] = [];
 
     if (isPlaceholderAnthropicKey(process.env.ANTHROPIC_API_KEY)) {
-      const { text } = await extractText(new Uint8Array(arrayBuffer), {
-        mergePages: true,
-      });
-      items = extractBomItemsLocally(text);
+      try {
+        const { text } = await extractText(new Uint8Array(arrayBuffer), {
+          mergePages: true,
+        });
+        items = extractBomItemsLocally(text);
+      } catch {
+        return NextResponse.json(
+          { error: "Unable to parse corrupted or malformed PDF file." },
+          { status: 400 }
+        );
+      }
     } else {
       const base64Pdf = buffer.toString("base64");
       const anthropic = new Anthropic({

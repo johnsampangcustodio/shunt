@@ -224,6 +224,11 @@ export default function ShuntDashboard() {
 
   const parseQuoteFile = useCallback(
     async (file: File) => {
+      if (file.size > 10 * 1024 * 1024) {
+        setErrorMsg("PDF file exceeds 10 MB limit.");
+        return;
+      }
+
       setIsParsingPdf(true);
       setErrorMsg(null);
       setPdfStatusNote(null);
@@ -299,6 +304,17 @@ export default function ShuntDashboard() {
     setInquiryUnit(unit);
     setInquiryFeedback(null);
   };
+
+  useEffect(() => {
+    if (!inquiryUnit) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setInquiryUnit(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [inquiryUnit]);
 
   const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -866,6 +882,9 @@ export default function ShuntDashboard() {
       {/* REQUEST SWAP MODAL */}
       {inquiryUnit && (
         <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInquiryUnit(null);
+          }}
           className="fixed inset-0 z-50 bg-[#0D0F12]/60 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
@@ -925,6 +944,7 @@ export default function ShuntDashboard() {
                 <input
                   type="date"
                   required
+                  min={new Date().toISOString().slice(0, 10)}
                   value={neededByDate}
                   onChange={(e) => setNeededByDate(e.target.value)}
                   className="w-full h-10 px-3 border border-[#0D0F12] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#0038FF]"

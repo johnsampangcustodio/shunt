@@ -41,12 +41,35 @@ function computeMedian(values: number[]): number {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<MatchRequest>;
+    let body: Partial<MatchRequest>;
+    try {
+      body = (await req.json()) as Partial<MatchRequest>;
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON request body." },
+        { status: 400 }
+      );
+    }
+
     const kva = Number(body.kva);
     const primary_kv = Number(body.primary_kv);
-    const phase = Number(body.phase || 3);
+    const phase = body.phase === undefined ? 3 : Number(body.phase);
     const secondary_v = typeof body.secondary_v === "string" ? body.secondary_v.trim() : "";
     const primary_config = body.primary_config ?? "any";
+
+    if (!["any", "delta", "wye"].includes(primary_config)) {
+      return NextResponse.json(
+        { error: "Invalid primary_config: expected 'any', 'delta', or 'wye'." },
+        { status: 400 }
+      );
+    }
+
+    if (![1, 3].includes(phase)) {
+      return NextResponse.json(
+        { error: "Invalid phase: expected 1 or 3." },
+        { status: 400 }
+      );
+    }
 
     if (!Number.isFinite(kva) || kva <= 0 || !Number.isFinite(primary_kv) || primary_kv <= 0 || !secondary_v) {
       return NextResponse.json(
