@@ -32,6 +32,14 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# python scraper venv & cache
+scraper/.venv/
+scraper/__pycache__/
+
+# local runtime logs
+data/inquiry_alerts.log
 
 # vercel
 .vercel

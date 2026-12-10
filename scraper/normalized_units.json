@@ -1,0 +1,419 @@
+[
+  {
+    "stock_id": "MT2510001",
+    "title": "20000 kVA Padmount Transformer - 11.5kV to 13090Y \u00d7 2400GY",
+    "kva": 20000,
+    "primary_kv_options": [
+      11.5
+    ],
+    "primary_config": "delta",
+    "secondary_v": "13090Y \u00d7 2400GY",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/20000-kva-mobile-substation"
+  },
+  {
+    "stock_id": "MT2510002",
+    "title": "20000 kVA Padmount Transformer - 11.5kV to 13090Y \u00d7 2400GY",
+    "kva": 20000,
+    "primary_kv_options": [
+      11.5
+    ],
+    "primary_config": "delta",
+    "secondary_v": "13090Y \u00d7 2400GY",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/20000-kva-mobile-substation-2"
+  },
+  {
+    "stock_id": "C24111024",
+    "title": "2500 kVA Padmount Transformer - 14.4kV to 480Y/277",
+    "kva": 2500,
+    "primary_kv_options": [
+      14.4
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/2500-kva-three-phase-padmount"
+  },
+  {
+    "stock_id": "C24121026",
+    "title": "2000 kVA Padmount Transformer - 14.4kV to 480Y/277",
+    "kva": 2000,
+    "primary_kv_options": [
+      14.4
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/2000-kva-three-phase-padmount"
+  },
+  {
+    "stock_id": "C24121027",
+    "title": "2000 kVA Padmount Transformer - 14.4kV to 480Y/277",
+    "kva": 2000,
+    "primary_kv_options": [
+      14.4
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/2000-kva-three-phase-padmount-2"
+  },
+  {
+    "stock_id": "C24121025",
+    "title": "1500 kVA Padmount Transformer - 14.4kV to 480Y/277",
+    "kva": 1500,
+    "primary_kv_options": [
+      14.4
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/1500-kva-three-phase-padmount"
+  },
+  {
+    "stock_id": "C24121028",
+    "title": "1500 kVA Padmount Transformer - 14.4kV to 480Y/277",
+    "kva": 1500,
+    "primary_kv_options": [
+      14.4
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/1500-kva-three-phase-padmount-2"
+  },
+  {
+    "stock_id": "C25031108 & C25031109",
+    "title": "150 kVA Padmount Transformer - 13.2kV to 208Y/120",
+    "kva": 150,
+    "primary_kv_options": [
+      13.2
+    ],
+    "primary_config": "delta",
+    "secondary_v": "208Y/120",
+    "phase": 3,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 2,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/150-kva-three-phase-padmount"
+  },
+  {
+    "stock_id": "C25041123",
+    "title": "150 kVA Padmount Transformer - 13.2kV to 208Y/120",
+    "kva": 150,
+    "primary_kv_options": [
+      13.2
+    ],
+    "primary_config": "delta",
+    "secondary_v": "208Y/120",
+    "phase": 3,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/150-kva-three-phase-padmount-2"
+  },
+  {
+    "stock_id": "C25051125",
+    "title": "150 kVA Padmount Transformer - 13.2kV to 208Y/120",
+    "kva": 150,
+    "primary_kv_options": [
+      13.2
+    ],
+    "primary_config": "delta",
+    "secondary_v": "208Y/120",
+    "phase": 3,
+    "feed_type": "radial",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/150-kva-three-phase-padmount-3"
+  },
+  {
+    "stock_id": "C25061146",
+    "title": "150 kVA Padmount Transformer - 13.2kV to 208Y/120",
+    "kva": 150,
+    "primary_kv_options": [
+      13.2
+    ],
+    "primary_config": "delta",
+    "secondary_v": "208Y/120",
+    "phase": 3,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 1,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/150-kva-three-phase-padmount-4"
+  },
+  {
+    "stock_id": null,
+    "title": "50 kVA Padmount Transformer - 13.2kV to 240/120",
+    "kva": 50,
+    "primary_kv_options": [
+      13.2,
+      22.86
+    ],
+    "primary_config": "wye",
+    "secondary_v": "240/120",
+    "phase": 1,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 100,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/50-kva-single-phase-pole-mount"
+  },
+  {
+    "stock_id": "B2408965\u2013B2409004",
+    "title": "50 kVA Padmount Transformer - 13.2kV to 240/120",
+    "kva": 50,
+    "primary_kv_options": [
+      13.2
+    ],
+    "primary_config": "wye",
+    "secondary_v": "240/120",
+    "phase": 1,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 40,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/50-kva-single-phase-padmount"
+  },
+  {
+    "stock_id": "B25011095 & B25011096",
+    "title": "50 kVA Padmount Transformer - 4.16kV to 240/120",
+    "kva": 50,
+    "primary_kv_options": [
+      4.16
+    ],
+    "primary_config": "wye",
+    "secondary_v": "240/120",
+    "phase": 1,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 2,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/50-kva-single-phase-padmount-2"
+  },
+  {
+    "stock_id": null,
+    "title": "25 kVA Padmount Transformer - 13.2kV to 240/120",
+    "kva": 25,
+    "primary_kv_options": [
+      13.2,
+      22.86
+    ],
+    "primary_config": "wye",
+    "secondary_v": "240/120",
+    "phase": 1,
+    "feed_type": "loop",
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": null,
+    "quantity_available": 100,
+    "dealer": "Miami Transformers",
+    "source_url": "https://miamitransformers.com/inventory/25-kva-single-phase-pole-mount"
+  },
+  {
+    "stock_id": "QXG-3500-2026",
+    "title": "3500 kVA Padmount Transformer - 13.8kV to 480Y/277",
+    "kva": 3500,
+    "primary_kv_options": [
+      13.8
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": "new_surplus",
+    "manufacturer": "QXG Technology",
+    "quantity_available": 3,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/qxg-3500-kva-13800-480y-277-padmount/"
+  },
+  {
+    "stock_id": "98J651099",
+    "title": "1000 kVA Padmount Transformer - 24.94kV to 480Y/277",
+    "kva": 1000,
+    "primary_kv_options": [
+      24.94,
+      14.4
+    ],
+    "primary_config": "wye",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": "new_surplus",
+    "manufacturer": "ABB",
+    "quantity_available": 1,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/abb-1000-kva-24940-480y-277-padmount/"
+  },
+  {
+    "stock_id": "T1501 / T1162-S",
+    "title": "1000 kVA Padmount Transformer - 4.16kV to 480Y/277",
+    "kva": 1000,
+    "primary_kv_options": [
+      4.16
+    ],
+    "primary_config": "delta",
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": "remanufactured",
+    "manufacturer": "CORE Transformers",
+    "quantity_available": 2,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/1000-1120-kva-reconditioned-4160-480y-277v/"
+  },
+  {
+    "stock_id": "MUSED-5",
+    "title": "1500 kVA Padmount Transformer - 12.47kV to 4160",
+    "kva": 1500,
+    "primary_kv_options": [
+      12.47
+    ],
+    "primary_config": null,
+    "secondary_v": "4160",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": "new_surplus",
+    "manufacturer": "Schneider",
+    "quantity_available": 5,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/mused-5-1-500-kva-schneider/"
+  },
+  {
+    "stock_id": "MUSED-2",
+    "title": "2000 kVA Padmount Transformer - 12.47kV to 4160",
+    "kva": 2000,
+    "primary_kv_options": [
+      12.47
+    ],
+    "primary_config": null,
+    "secondary_v": "4160",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": "new_surplus",
+    "manufacturer": "Schneider",
+    "quantity_available": 2,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/mused-2-2-000-kva-schneider/"
+  },
+  {
+    "stock_id": "MUSED-375",
+    "title": "3750 kVA Padmount Transformer - 12.47kV to 4.16Y/2.4 k",
+    "kva": 3750,
+    "primary_kv_options": [
+      12.47
+    ],
+    "primary_config": null,
+    "secondary_v": "4.16Y/2.4 k",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": "new_surplus",
+    "manufacturer": "Schneider",
+    "quantity_available": 2,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/mused-375-3-750-kva-schneider/"
+  },
+  {
+    "stock_id": null,
+    "title": "1000 kVA Padmount Transformer - 34.5kV to 480Y/277",
+    "kva": 1000,
+    "primary_kv_options": [
+      34.5
+    ],
+    "primary_config": null,
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": null,
+    "manufacturer": null,
+    "quantity_available": 2,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/sunbelt-solomon-1000-kva-34-5-kv-480y-277v-padmount-houston/"
+  },
+  {
+    "stock_id": null,
+    "title": "1500 kVA Padmount Transformer - 34.5kV to 480Y/277",
+    "kva": 1500,
+    "primary_kv_options": [
+      34.5
+    ],
+    "primary_config": null,
+    "secondary_v": "480Y/277",
+    "phase": 3,
+    "feed_type": null,
+    "fluid": null,
+    "condition": null,
+    "manufacturer": null,
+    "quantity_available": 2,
+    "dealer": "Transformer Traders",
+    "source_url": "https://transformertraders.com/transformers/sunbelt-solomon-1500-kva-34-5-kv-480y-277v-padmount-houston/"
+  }
+]
