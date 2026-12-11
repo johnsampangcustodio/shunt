@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SHUNT // POWER GEAR SWAP INDEX",
+  title: "shunt — Find the part that fits",
   description:
-    "Real-time lead-time index and instant swap engine for data center electrical power gear.",
+    "Shunt helps data center teams quickly source compatible in-stock pad-mount transformer substitutes when OEM lead times are holding up the job.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#F4F5F7] text-[#0D0F12] font-sans flex flex-col">
+      <body className="min-h-full bg-[#F6F5F0] text-[#342431] font-sans flex flex-col">
         {children}
       </body>
     </html>

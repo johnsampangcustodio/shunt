@@ -1,29 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f5f7;
-  --foreground: #0d0f12;
+  --bg-canvas: #f6f5f0;
+  --bg-card: #ffffff;
+  --bg-subtle: #faf9f5;
+  --ink-aubergine: #342431;
+  --ink-muted: #6e636b;
+  --accent-celery: #dde9a2;
+  --border-hairline: #e4e1da;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-aubergine);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: #f4f5f7;
-  color: #0d0f12;
-}
-
-.chamfer-btn {
-  clip-path: polygon(
-    0 0,
-    calc(100% - 10px) 0,
-    100% 10px,
-    100% 100%,
-    10px 100%,
-    0 calc(100% - 10px)
-  );
+  background: var(--bg-canvas);
+  color: var(--ink-aubergine);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
