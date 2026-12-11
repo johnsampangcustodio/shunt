@@ -57,9 +57,12 @@ button:disabled { cursor: wait; }
 .search-form { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; }
 .search-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .form-field { display: grid; gap: 6px; min-width: 0; color: var(--shunt-ink); font-size: 14px; font-weight: 650; }
-.form-control { width: 100%; min-height: 46px; padding: 0 12px; background: var(--shunt-canvas); border: 1px solid var(--shunt-control-border); border-radius: 9px; font-family: var(--font-shunt-mono),monospace; font-size: 14px; font-weight: 400; transition: background-color 160ms var(--shunt-ease), border-color 160ms var(--shunt-ease); }
+.form-control { width: 100%; height: 46px; min-height: 46px; padding: 10px 12px; line-height: 24px; background: var(--shunt-canvas); border: 1px solid var(--shunt-control-border); border-radius: 9px; font-family: var(--font-shunt-mono),monospace; font-size: 14px; font-weight: 400; transition: background-color 160ms var(--shunt-ease), border-color 160ms var(--shunt-ease); }
+textarea.form-control { height: auto; }
 .form-control:focus { background-color: var(--shunt-surface); border-color: var(--shunt-field-focus); }
 select.form-control {
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
   cursor: pointer;
   padding-right: 36px;
@@ -68,6 +71,8 @@ select.form-control {
   background-position: right 12px center;
   background-size: 15px;
 }
+select.form-control::-ms-expand,
+select.form-control::picker-icon { display: none; }
 .ui-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 9px; padding: 0 14px; font-size: 14px; font-weight: 650; white-space: nowrap; transition: background-color 160ms var(--shunt-ease), border-color 160ms var(--shunt-ease); }
 .ui-button--primary { background: var(--shunt-action); color: var(--shunt-on-action); }
 .ui-button--primary:hover { background: var(--shunt-action-hover); }
