@@ -695,17 +695,17 @@ export default function ShuntDashboard() {
                     {matchResult.matches.map((unit) => (
                       <div
                         key={unit._id}
-                        className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center px-5 py-4 hover:bg-[#FBFAF6] transition-colors"
+                        className="grid grid-cols-1 lg:grid-cols-[150px_1.35fr_1fr_auto] gap-4 lg:gap-5 items-center px-5 py-4 hover:bg-[#FBFAF6] transition-colors"
                       >
                         {/* COL 1: FIT PILL + FLAGS (ONLY IF FLAGGED) */}
-                        <div className="lg:col-span-3 space-y-1.5">
+                        <div className="space-y-1.5">
                           {unit.match_type === "EXACT" ? (
-                            <span className="inline-flex items-center gap-1.5 bg-[#DDE9A2] text-[#342431] text-xs font-semibold px-2.5 py-1 rounded-lg">
+                            <span className="inline-flex items-center gap-1.5 bg-[#DDE9A2] text-[#342431] text-xs font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-[#342431]" />
                               Exact Fit
                             </span>
                           ) : (
-                            <span className="inline-flex items-center bg-[#FDF3EC] border border-[#E8C5A5] text-[#9A4A12] text-xs font-semibold px-2.5 py-1 rounded-lg">
+                            <span className="inline-flex items-center bg-[#FDF3EC] border border-[#E8C5A5] text-[#9A4A12] text-xs font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap">
                               Oversize +{(unit.kva - kva).toLocaleString()} kVA
                             </span>
                           )}
@@ -724,7 +724,7 @@ export default function ShuntDashboard() {
                         </div>
 
                         {/* COL 2: ELECTRICAL SPEC */}
-                        <div className="lg:col-span-4">
+                        <div className="min-w-0">
                           <div className="font-mono text-sm font-semibold text-[#342431]">
                             {unit.kva.toLocaleString()} kVA · {unit.primary_kv_options.join("/")} kV
                             {unit.primary_config ? ` ${unit.primary_config}` : ""} →{" "}
@@ -738,7 +738,7 @@ export default function ShuntDashboard() {
                         </div>
 
                         {/* COL 3: SOURCE & QTY */}
-                        <div className="lg:col-span-3">
+                        <div className="min-w-0">
                           <div className="text-sm font-medium text-[#342431]">{unit.dealer}</div>
                           <div className="font-mono text-xs text-[#6E636B] mt-0.5">
                             {unit.stock_id}
@@ -752,7 +752,7 @@ export default function ShuntDashboard() {
                         </div>
 
                         {/* COL 4: ACTIONS */}
-                        <div className="lg:col-span-2 flex items-center lg:justify-end gap-2">
+                        <div className="flex items-center lg:justify-end gap-2 shrink-0">
                           <button
                             type="button"
                             onClick={() => openInquiryModal(unit)}
