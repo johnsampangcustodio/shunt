@@ -1,32 +1,28 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inclusive_Sans, Onest } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const display = Inclusive_Sans({ variable: "--font-shunt-display", subsets: ["latin"] });
+const body = Onest({ variable: "--font-shunt-body", subsets: ["latin"] });
+const sligoil = localFont({
+  src: "./fonts/Sligoil-Micro.woff2",
+  variable: "--font-shunt-mono",
+  weight: "400",
+  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
-  title: "shunt — Find the part that fits",
-  description:
-    "Shunt helps data center teams quickly source compatible in-stock pad-mount transformer substitutes when OEM lead times are holding up the job.",
+  title: "Shunt",
+  description: "Match pad-mount transformers to your electrical specs and find supplier-listed substitutes for your data center.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full bg-[#F6F5F0] text-[#342431] font-sans flex flex-col">
-        {children}
-      </body>
+    <html lang="en" className={[display.variable, body.variable, sligoil.variable].join(" ")}>
+      <body>{children}</body>
     </html>
   );
 }

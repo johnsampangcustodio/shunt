@@ -1,7 +1,8 @@
 import { connection, NextRequest, NextResponse } from "next/server";
-import { insertInquiry, readShuntDb } from "@/lib/db";
+import { appendInquiryUpdate, insertInquiry, readShuntDb } from "@/lib/db";
 import { badRequest, isValidCalendarDate, parseJsonBody, serverError } from "@/lib/http";
 import { getRecentInquiries } from "@/lib/match";
+import { INQUIRY_UPDATE_LABELS, type InquiryUpdateInput, type InquiryUpdateKind } from "@/lib/inquiry-status";
 
 interface InquiryPayload {
   unit_id?: string;
@@ -20,6 +21,12 @@ interface InquiryPayload {
 }
 
 const MAX_LEN = 160;
+const MAX_CONFIRMED_QUANTITY = 10000;
+
+function isPastGlobalDate(dateStr: string): boolean {
+  const earliestGlobalToday = new Date(Date.now() - 12 * 3600 * 1000).toISOString().slice(0, 10);
+  return dateStr < earliestGlobalToday;
+}
 
 export async function GET() {
   await connection();
@@ -42,7 +49,16 @@ export async function POST(req: NextRequest) {
     const buyerCompany = typeof body.buyer_company === "string" ? body.buyer_company.trim() : "";
     const neededByDate = typeof body.needed_by_date === "string" ? body.needed_by_date.trim() : "";
 
-    if (!dealer || !stockId || !body.requested_spec || !buyerEmail || !buyerCompany || !neededByDate) {
+    if (
+      !dealer ||
+      !stockId ||
+      !body.requested_spec ||
+      typeof body.requested_spec !== "object" ||
+      Array.isArray(body.requested_spec) ||
+      !buyerEmail ||
+      !buyerCompany ||
+      !neededByDate
+    ) {
       return badRequest("Missing required inquiry fields.");
     }
     if ([dealer, stockId, buyerEmail, buyerCompany].some((s) => s.length > MAX_LEN)) {
@@ -76,9 +92,7 @@ export async function POST(req: NextRequest) {
     if (!isValidCalendarDate(neededByDate)) {
       return badRequest("Invalid needed_by_date calendar date (expected YYYY-MM-DD).");
     }
-
-    const earliestGlobalToday = new Date(Date.now() - 12 * 3600 * 1000).toISOString().slice(0, 10);
-    if (neededByDate < earliestGlobalToday) {
+    if (isPastGlobalDate(neededByDate)) {
       return badRequest("needed_by_date cannot be in the past.");
     }
 
@@ -115,5 +129,52 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     return serverError("POST /api/inquiries", error, "Failed to submit swap inquiry");
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const parsed = await parseJsonBody<unknown>(req);
+    if ("error" in parsed) return parsed.error;
+    const body = parsed.data;
+    if (!body || typeof body !== "object") return badRequest("Invalid inquiry update.");
+
+    const data = body as Record<string, unknown>;
+    const id = typeof data.id === "string" ? data.id : "";
+    const evidence = typeof data.evidence === "string" ? data.evidence.trim() : "";
+    if (!/^[0-9a-f]{24}$/.test(id)) return badRequest("Invalid inquiry reference.");
+    if (typeof data.kind !== "string" || !Object.hasOwn(INQUIRY_UPDATE_LABELS, data.kind)) {
+      return badRequest("Choose an update type.");
+    }
+    if (!evidence || evidence.length > 500) return badRequest("Add a supplier note or reference of up to 500 characters.");
+
+    const update: InquiryUpdateInput = { kind: data.kind as InquiryUpdateKind, evidence };
+    if (update.kind === "stock_confirmed") {
+      if (
+        typeof data.quantity !== "number" ||
+        !Number.isSafeInteger(data.quantity) ||
+        data.quantity < 1 ||
+        data.quantity > MAX_CONFIRMED_QUANTITY
+      ) {
+        return badRequest("Enter the quantity the supplier confirmed.");
+      }
+      update.quantity = data.quantity;
+    }
+    if (update.kind === "delivery_confirmed") {
+      if (typeof data.delivery_date !== "string" || !isValidCalendarDate(data.delivery_date)) {
+        return badRequest("Enter the delivery date the supplier confirmed.");
+      }
+      if (isPastGlobalDate(data.delivery_date)) {
+        return badRequest("Confirmed delivery date cannot be in the past.");
+      }
+      update.delivery_date = data.delivery_date;
+    }
+
+    const inquiry = appendInquiryUpdate(id, update);
+    if (!inquiry) return NextResponse.json({ error: "Inquiry not found." }, { status: 404 });
+
+    return NextResponse.json({ inquiry });
+  } catch (error) {
+    return serverError("PATCH /api/inquiries", error, "Could not save the supplier update.");
   }
 }

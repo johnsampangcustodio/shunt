@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
+import type { InquiryUpdate, InquiryUpdateInput } from "./inquiry-status";
 
 export interface InventoryRecord {
   _id: string;
@@ -49,6 +50,7 @@ export interface InquiryRecord {
   buyer_company: string;
   needed_by_date: string;
   created_at: string;
+  updates?: InquiryUpdate[];
 }
 
 export interface ShuntDbData {
@@ -109,4 +111,23 @@ export function insertInquiry(record: Omit<InquiryRecord, "_id">): InquiryRecord
   const inserted: InquiryRecord = { ...record, _id: randomBytes(12).toString("hex") };
   writeShuntDb({ ...current, inquiries: [...current.inquiries, inserted] });
   return inserted;
+}
+
+export function appendInquiryUpdate(id: string, input: InquiryUpdateInput): InquiryRecord | null {
+  const current = readShuntDb();
+  const inquiry = current.inquiries.find((record) => record._id === id);
+  if (!inquiry) return null;
+
+  const updates = inquiry.updates ?? [];
+  const latest = updates.at(-1);
+  if (
+    latest?.kind === input.kind &&
+    latest.evidence === input.evidence &&
+    latest.quantity === input.quantity &&
+    latest.delivery_date === input.delivery_date
+  ) return inquiry;
+
+  const updated = { ...inquiry, updates: [...updates, { ...input, recorded_at: new Date().toISOString() }] };
+  writeShuntDb({ ...current, inquiries: current.inquiries.map((record) => record._id === id ? updated : record) });
+  return updated;
 }

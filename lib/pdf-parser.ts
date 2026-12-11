@@ -56,6 +56,15 @@ function parseLeadTimeWeeks(text: string): number | null {
   return mos ? Math.round(parseInt(mos[1], 10) * 4.33) : null;
 }
 
+function formatBomLabel(line: string, maxLength = 76): string {
+  const normalized = line.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+  const clipped = normalized.slice(0, maxLength - 1);
+  const lastSpace = clipped.lastIndexOf(" ");
+  const boundary = lastSpace > Math.floor(maxLength * 0.6) ? clipped.slice(0, lastSpace) : clipped;
+  return `${boundary.replace(/[,:;/-]+$/, "").trimEnd()}…`;
+}
+
 export function extractBomItemsFromText(rawText: string): ExtractedBomItem[] {
   const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const seen = new Set<string>();
@@ -75,7 +84,7 @@ export function extractBomItemsFromText(rawText: string): ExtractedBomItem[] {
     if (!kva) continue;
 
     const item: ExtractedBomItem = {
-      label: line.slice(0, 80),
+      label: formatBomLabel(line),
       kva,
       primary_kv: parsePrimaryKv(text),
       primary_config: parsePrimaryConfig(text),
