@@ -1,4 +1,13 @@
-import type { ExtractedBomItem } from "@/lib/prompts";
+export interface ExtractedBomItem {
+  label: string;
+  kva: number | null;
+  primary_kv: number | null;
+  primary_config: "delta" | "wye" | null;
+  secondary_v: string | null;
+  phase: 1 | 3 | null;
+  quoted_oem: string | null;
+  quoted_lead_time_weeks: number | null;
+}
 
 const OEMS = ["Eaton", "Schneider", "ABB", "Hitachi", "GE", "Siemens", "Square D"] as const;
 
@@ -47,7 +56,7 @@ function parseLeadTimeWeeks(text: string): number | null {
   return mos ? Math.round(parseInt(mos[1], 10) * 4.33) : null;
 }
 
-export function extractBomItemsLocally(rawText: string): ExtractedBomItem[] {
+export function extractBomItemsFromText(rawText: string): ExtractedBomItem[] {
   const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const seen = new Set<string>();
   const items: ExtractedBomItem[] = [];

@@ -1,26 +1,13 @@
-import asyncio
 import json
-import os
 import re
 from pathlib import Path
 from typing import Literal, Optional
 
-import anthropic
-from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-from prompts import (
-    CLAUDE_MODEL,
-    RECORD_TRANSFORMER_SPEC_SYSTEM_PROMPT,
-    RECORD_TRANSFORMER_SPEC_TOOL,
-)
-
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
-
 RAW_INPUT_PATH = BASE_DIR / "raw_listings.json"
 NORMALIZED_OUTPUT_PATH = BASE_DIR / "normalized_units.json"
-CONCURRENCY_LIMIT = 5
 
 
 class TransformerSpec(BaseModel):
@@ -36,10 +23,6 @@ class TransformerSpec(BaseModel):
     condition: Optional[Literal["new_surplus", "remanufactured", "used"]] = None
     manufacturer: Optional[str] = None
     quantity_available: Optional[int] = None
-
-
-def is_placeholder_key(key: Optional[str]) -> bool:
-    return not key or key.strip() in ("", "sk-ant-...") or "..." in key
 
 
 def parse_primary_kv_options(hv_text: str) -> list[float]:
@@ -76,18 +59,7 @@ def standardize_secondary_v(lv_text: str) -> Optional[str]:
     return "4160" if re.search(r"4\.16\s*k", lv_text, re.IGNORECASE) else (clean or None)
 
 
-def validate_wedge_record(data: dict, listing: dict) -> Optional[dict]:
-    spec = TransformerSpec.model_validate(data)
-    if spec.kva is None or not spec.primary_kv_options:
-        return None
-    if spec.phase != 3 or not (500 <= spec.kva <= 5000):
-        return None
-    if re.search(r"mobile\s+substation|pole-?mount", listing.get("raw_text", ""), re.IGNORECASE):
-        return None
-    return {**spec.model_dump(), "dealer": listing["dealer"], "source_url": listing["source_url"]}
-
-
-def normalize_listing_local(listing: dict) -> Optional[dict]:
+def normalize_listing(listing: dict) -> Optional[dict]:
     raw = listing.get("raw_text", "")
 
     m_stock = re.search(r"(?:Stock\s*#:|ID\s+)\s*([^|]+)", raw, re.IGNORECASE)
@@ -119,7 +91,7 @@ def normalize_listing_local(listing: dict) -> Optional[dict]:
     m_qty = re.search(r"(?:Avail\.?:|Listed quantity\s*\|)\s*(\d+)", raw, re.IGNORECASE)
     title = f"{kva} kVA Padmount Transformer - {f'{primary_kv_options[0]}kV' if primary_kv_options else ''} {f'to {secondary_v}' if secondary_v else ''}".strip() if kva else None
 
-    return validate_wedge_record(
+    spec = TransformerSpec.model_validate(
         {
             "stock_id": stock_id,
             "title": title,
@@ -133,58 +105,28 @@ def normalize_listing_local(listing: dict) -> Optional[dict]:
             "condition": condition,
             "manufacturer": manufacturer,
             "quantity_available": int(m_qty.group(1)) if m_qty else None,
-        },
-        listing,
+        }
     )
 
+    if spec.kva is None or not spec.primary_kv_options:
+        return None
+    if spec.phase != 3 or not (500 <= spec.kva <= 5000):
+        return None
+    if re.search(r"mobile\s+substation|pole-?mount", raw, re.IGNORECASE):
+        return None
 
-async def normalize_listing_claude(
-    client: anthropic.AsyncAnthropic, sem: asyncio.Semaphore, listing: dict
-) -> Optional[dict]:
-    async with sem:
-        response = await client.messages.create(
-            model=CLAUDE_MODEL,
-            max_tokens=1024,
-            temperature=0,
-            system=[{"type": "text", "text": RECORD_TRANSFORMER_SPEC_SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-            tools=[RECORD_TRANSFORMER_SPEC_TOOL],
-            tool_choice={"type": "tool", "name": "record_transformer_spec"},
-            messages=[
-                {
-                    "role": "user",
-                    "content": f"Dealer: {listing['dealer']}\nSource URL: {listing['source_url']}\nListing text:\n{listing['raw_text']}",
-                }
-            ],
-        )
-    tool_block = next((b for b in response.content if b.type == "tool_use" and b.name == "record_transformer_spec"), None)
-    return validate_wedge_record(tool_block.input, listing) if tool_block else None
+    return {**spec.model_dump(), "dealer": listing["dealer"], "source_url": listing["source_url"]}
 
 
-async def async_main() -> None:
+def main() -> None:
     if not RAW_INPUT_PATH.exists():
         raise FileNotFoundError(f"Missing {RAW_INPUT_PATH}. Run scrape.py first.")
 
     raw_listings = json.loads(RAW_INPUT_PATH.read_text(encoding="utf-8"))
-    api_key = os.getenv("ANTHROPIC_API_KEY")
-
-    if is_placeholder_key(api_key):
-        print("ANTHROPIC_API_KEY not configured; using free local deterministic normalizer.")
-        results = [normalize_listing_local(listing) for listing in raw_listings]
-    else:
-        client = anthropic.AsyncAnthropic(api_key=api_key)
-        sem = asyncio.Semaphore(CONCURRENCY_LIMIT)
-        tasks = [normalize_listing_claude(client, sem, listing) for listing in raw_listings]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    normalized_units = []
-    for idx, res in enumerate(results, start=1):
-        if isinstance(res, Exception):
-            print(f"[{idx}/{len(raw_listings)}] Error normalizing listing: {res}")
-        elif isinstance(res, dict):
-            normalized_units.append(res)
+    normalized_units = [u for listing in raw_listings if (u := normalize_listing(listing)) is not None]
     NORMALIZED_OUTPUT_PATH.write_text(json.dumps(normalized_units, indent=2), encoding="utf-8")
     print(f"Saved {len(normalized_units)}/{len(raw_listings)} in-wedge normalized units to {NORMALIZED_OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
-    asyncio.run(async_main())
+    main()

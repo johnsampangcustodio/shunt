@@ -1,40 +1,32 @@
 # SHUNT
 
-**Find & swap delayed data center electrical gear.**
+**Three-phase pad-mount transformer lead-time index and surplus inventory matcher.**
 
-Data center builds are stalling because critical power distribution equipment faces 1–3 year OEM factory backlogs. Three-phase pad-mount transformers alone sit at **40–65 week** lead times.
-
-Shunt indexes live dealer surplus inventory and benchmarks OEM/distributor lead times so electrical estimators can swap delayed factory orders for verified, ready-to-ship U.S. units in ~2 weeks.
-
-- **v1 Wedge:** Three-Phase Pad-Mount Distribution Transformers (`500 kVA` to `5 MVA`)
-- **Expansion Layer:** Medium-voltage switchgear, backup generators, and UPS systems
+Shunt scrapes live U.S. surplus dealer inventory (`500 kVA` to `5 MVA` three-phase pad-mount units), tracks OEM factory lead-time benchmarks alongside uploaded distributor quote PDFs, and lets electrical estimators match spec-compatible stock and log swap requests locally.
 
 ---
 
-## Architecture
+## What Runs Today
 
-| Layer | Stack | Purpose |
+| Component | Stack | Behavior |
 | :--- | :--- | :--- |
-| **Scraper & Normalizer** | Python 3.13, Playwright, Pydantic, Anthropic SDK (`claude-sonnet-4-5`) | Scrapes U.S. dealer stock tables/cards, enforces strict `record_transformer_spec` tool-use normalization, and upserts to `shunt.inventory`. |
-| **Lead-Time Index** | `shunt.lead_times` (2026 benchmarks + crowdsourced quote PDFs) | Seeds 42 / 52 / 64 week OEM baselines and appends anonymized lead-time observations from uploaded distributor quote PDFs. |
-| **Matching Engine** | Next.js App Router, TypeScript, MongoDB | Matches `phase`, `secondary_v`, and `primary_kv_options` (`±0.1 kV`), excludes hard Delta/Wye mismatches, flags `1.0x–1.5x` oversize swaps, and computes `weeks_saved` against the live median wait. |
-| **Closed-Loop Brokering** | `POST /api/inquiries` + Webhook / Resend | Persists swap requests to `shunt.inquiries` and fires real-time broker alerts. |
+| **Live Dealer Scraper** | Python 3.13, Playwright, BeautifulSoup, Pydantic | Scrapes `miamitransformers.com/transformers-in-stock` and `transformertraders.com/pad-mounted-transformers/`, normalizes electrical specs, filters to the 3-phase `500–5000 kVA` wedge, and writes to `data/shunt_db.json`. |
+| **Lead-Time Index** | `data/shunt_db.json` + `unpdf` PDF extractor | Seeded with 2026 baseline OEM lead-time tiers (`42 / 52 / 64` weeks across `500–5000 kVA`) and updated (with SHA-256 deduplication) whenever a user uploads a quote/BOM PDF via `POST /api/parse-quote`. |
+| **Spec Matching Engine** | Next.js App Router, TypeScript | Matches `phase`, `secondary_v`, `primary_kv_options` (`±0.1 kV`), and `1.0x–1.5x` kVA; excludes hard Delta/Wye winding mismatches and sold-out units; flags oversize pad/breaker checks. |
+| **Inquiry Ledger** | `GET` / `POST /api/inquiries` | Validates buyer specs/email/dates against verified inventory, persists swap inquiries to `data/shunt_db.json`, and displays them in the UI's `SAVED INQUIRIES` table. |
 
 ---
 
-## Quick Start (Local)
-
-Works out-of-the-box locally with the bundled JSON store (`data/shunt_db.json`) and deterministic fallbacks, or with live **MongoDB Atlas + Anthropic Claude** when configured in `.env.local` and `scraper/.env`.
+## Quick Start
 
 ```bash
-# 1. Install Next.js dependencies & run app
 npm install
 npm run dev
 ```
 
 Open `http://localhost:3000`.
 
-### Refreshing Dealer Inventory
+### Refreshing Live Scraped Inventory
 
 ```bash
 cd scraper
@@ -47,12 +39,4 @@ python scrape.py
 python normalize.py
 python ingest.py
 python seed_lead_times.py
-```
-
-### Production Environment Variables (`.env.local` & `scraper/.env`)
-
-```env
-MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/shunt?retryWrites=true&w=majority
-ANTHROPIC_API_KEY=sk-ant-...
-ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ```

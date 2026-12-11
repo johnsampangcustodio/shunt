@@ -30,16 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
 .env*
-!.env.example
 
 # python scraper venv & cache
 scraper/.venv/
 scraper/__pycache__/
-
-# local runtime logs
-data/inquiry_alerts.log
 
 # vercel
 .vercel

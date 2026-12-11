@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { badRequest, parseJsonBody, serverError } from "@/lib/http";
 import { runMatchQuery } from "@/lib/match";
-import { getShuntDb } from "@/lib/mongodb";
 
 interface MatchBody {
   kva?: unknown;
@@ -16,7 +15,7 @@ export async function POST(req: NextRequest) {
     const parsed = await parseJsonBody<MatchBody>(req);
     if ("error" in parsed) return parsed.error;
 
-    const { body } = { body: parsed.data };
+    const body = parsed.data;
     const kva = Number(body.kva);
     const primary_kv = Number(body.primary_kv);
     const phase = body.phase === undefined ? 3 : Number(body.phase);
@@ -42,14 +41,9 @@ export async function POST(req: NextRequest) {
       return badRequest("Invalid spec parameters: kva (1–100000), primary_kv (0.1–500), and secondary_v are required.");
     }
 
-    const result = await runMatchQuery(await getShuntDb(), {
-      kva,
-      primary_kv,
-      primary_config,
-      secondary_v,
-      phase,
-    });
-    return NextResponse.json(result);
+    return NextResponse.json(
+      runMatchQuery({ kva, primary_kv, primary_config, secondary_v, phase })
+    );
   } catch (error) {
     return serverError("POST /api/match", error, "Failed to run spec matching engine");
   }

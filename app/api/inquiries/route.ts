@@ -1,9 +1,7 @@
-import fs from "fs";
-import path from "path";
-import { ObjectId } from "mongodb";
-import { after, NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
+import { insertInquiry, readShuntDb } from "@/lib/db";
 import { badRequest, isValidCalendarDate, parseJsonBody, serverError } from "@/lib/http";
-import { getShuntDb } from "@/lib/mongodb";
+import { getRecentInquiries } from "@/lib/match";
 
 interface InquiryPayload {
   unit_id?: string;
@@ -23,24 +21,13 @@ interface InquiryPayload {
 
 const MAX_LEN = 160;
 
-async function dispatchInquiryAlert(payload: Record<string, unknown>, summary: string) {
-  const webhookUrl = process.env.ALERT_WEBHOOK_URL;
-  if (webhookUrl && !webhookUrl.endsWith("...")) {
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: summary, ...payload }),
-    });
-    return;
+export async function GET() {
+  await connection();
+  try {
+    return NextResponse.json({ inquiries: getRecentInquiries() });
+  } catch (error) {
+    return serverError("GET /api/inquiries", error, "Failed to load inquiries");
   }
-
-  const logDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
-  fs.appendFileSync(
-    path.join(logDir, "inquiry_alerts.log"),
-    `[${payload.created_at}] ${summary.replace(/\n/g, " | ")}\n`,
-    "utf-8"
-  );
 }
 
 export async function POST(req: NextRequest) {
@@ -95,59 +82,37 @@ export async function POST(req: NextRequest) {
       return badRequest("needed_by_date cannot be in the past.");
     }
 
-    const db = await getShuntDb();
-    const matchedUnits = await db
-      .collection("inventory")
-      .find({ dealer, stock_id: stockId })
-      .project({ _id: 1, quantity_available: 1 })
-      .toArray();
-
-    if (matchedUnits.length === 0) {
+    const matchedUnit = readShuntDb().inventory.find(
+      (u) => u.dealer === dealer && u.stock_id === stockId
+    );
+    if (!matchedUnit) {
       return NextResponse.json({ error: "Matched inventory unit not found." }, { status: 404 });
     }
-    const qty = matchedUnits[0].quantity_available;
-    if (typeof qty === "number" && qty <= 0) {
+    if (typeof matchedUnit.quantity_available === "number" && matchedUnit.quantity_available <= 0) {
       return NextResponse.json({ error: "Matched inventory unit is no longer available." }, { status: 409 });
     }
 
-    const unitIdValue =
-      typeof body.unit_id === "string" && ObjectId.isValid(body.unit_id)
-        ? new ObjectId(body.unit_id)
-        : String(matchedUnits[0]._id);
-
-    const created_at = new Date().toISOString();
-    const requested_spec = { kva: specKva, primary_kv: specKv, primary_config: specConfig, secondary_v: specSec, phase: specPhase };
-    const { insertedId } = await db.collection("inquiries").insertOne({
-      unit_id: unitIdValue,
+    const created = insertInquiry({
+      unit_id: matchedUnit._id,
       dealer,
       stock_id: stockId,
-      requested_spec,
+      requested_spec: {
+        kva: specKva,
+        primary_kv: specKv,
+        primary_config: specConfig,
+        secondary_v: specSec,
+        phase: specPhase,
+      },
       buyer_email: buyerEmail,
       buyer_company: buyerCompany,
       needed_by_date: neededByDate,
-      created_at,
+      created_at: new Date().toISOString(),
     });
 
-    const summary = [
-      `⚡ **SHUNT SWAP INQUIRY**`,
-      `**Company:** ${buyerCompany} (${buyerEmail})`,
-      `**Needed By:** ${neededByDate}`,
-      `**Spec:** ${specKva} kVA | ${specKv} kV (${specConfig}) → ${specSec} | ${specPhase}-Phase`,
-      `**Matched Unit:** ${dealer} — Stock ID \`${stockId}\``,
-    ].join("\n");
-
-    after(async () => {
-      try {
-        await dispatchInquiryAlert(
-          { inquiry_id: String(insertedId), dealer, stock_id: stockId, requested_spec, buyer_email: buyerEmail, buyer_company: buyerCompany, needed_by_date: neededByDate, created_at },
-          summary
-        );
-      } catch (err) {
-        console.error("Background inquiry alert dispatch failed:", err);
-      }
-    });
-
-    return NextResponse.json({ ok: true, inquiry_id: String(insertedId), created_at }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, inquiry_id: created._id, created_at: created.created_at, inquiry: created },
+      { status: 201 }
+    );
   } catch (error) {
     return serverError("POST /api/inquiries", error, "Failed to submit swap inquiry");
   }

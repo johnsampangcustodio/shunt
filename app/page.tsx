@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 interface StatsResponse {
   inventory_count: number;
   lead_time_count: number;
+  inquiry_count: number;
 }
 
 interface MatchUnit {
@@ -23,17 +24,32 @@ interface MatchUnit {
   condition: string | null;
   manufacturer: string | null;
   quantity_available: number | null;
-  est_ship_weeks: number;
   scraped_at?: string;
   match_type: "EXACT" | "OVERSIZE";
   engineering_flags: string[];
-  weeks_saved: number;
 }
 
 interface MatchResponse {
-  oem_median_weeks: number;
+  oem_median_weeks: number | null;
   lead_time_sample_count: number;
   matches: MatchUnit[];
+}
+
+interface SavedInquiry {
+  _id: string;
+  dealer: string;
+  stock_id: string;
+  requested_spec: {
+    kva: number;
+    primary_kv: number;
+    primary_config: string;
+    secondary_v: string;
+    phase: number;
+  };
+  buyer_email: string;
+  buyer_company: string;
+  needed_by_date: string;
+  created_at: string;
 }
 
 interface ExtractedBomItem {
@@ -78,6 +94,8 @@ export default function ShuntDashboard() {
   const [matchResult, setMatchResult] = useState<MatchResponse | null>(null);
   const [allInventory, setAllInventory] = useState<MatchUnit[]>([]);
   const [showAllInventory, setShowAllInventory] = useState(false);
+  const [savedInquiries, setSavedInquiries] = useState<SavedInquiry[]>([]);
+  const [showInquiries, setShowInquiries] = useState(false);
 
   // Inquiry Modal state
   const [inquiryUnit, setInquiryUnit] = useState<MatchUnit | null>(null);
@@ -113,12 +131,14 @@ export default function ShuntDashboard() {
             stats?: StatsResponse;
             defaultMatch?: MatchResponse;
             inventory?: MatchUnit[];
+            inquiries?: SavedInquiry[];
           } | null
         ) => {
           if (cancelled || !data) return;
           if (data.stats) setStats(data.stats);
           if (data.defaultMatch) setMatchResult(data.defaultMatch);
           if (data.inventory) setAllInventory(data.inventory);
+          if (data.inquiries) setSavedInquiries(data.inquiries);
         }
       )
       .catch(() => {
@@ -263,21 +283,6 @@ export default function ShuntDashboard() {
     await parseQuoteFile(file);
   };
 
-  const handleLoadSamplePdf = async () => {
-    setIsParsingPdf(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch("/sample-quote.pdf");
-      if (!res.ok) throw new Error("Failed to load sample quote PDF.");
-      const blob = await res.blob();
-      const file = new File([blob], "sample-quote.pdf", { type: "application/pdf" });
-      await parseQuoteFile(file);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load sample PDF.");
-      setIsParsingPdf(false);
-    }
-  };
-
   const openInquiryModal = (unit: MatchUnit) => {
     setInquiryUnit(unit);
     setInquiryFeedback(null);
@@ -328,8 +333,12 @@ export default function ShuntDashboard() {
 
       setInquiryFeedback({
         type: "success",
-        text: `INQUIRY LOGGED // REF ${data.inquiry_id}. SHUNT BROKERAGE TEAM ALERTED.`,
+        text: `SWAP REQUEST RECORDED // REF ${data.inquiry_id}.`,
       });
+      if (data.inquiry) {
+        setSavedInquiries((prev) => [data.inquiry as SavedInquiry, ...prev]);
+      }
+      await fetchStats();
       setBuyerEmail("");
       setBuyerCompany("");
       setNeededByDate("");
@@ -397,7 +406,7 @@ export default function ShuntDashboard() {
               </p>
             </div>
             <span className="font-mono text-xs uppercase border border-[#0D0F12] px-2 py-0.5 bg-[#F4F5F7] self-start sm:self-auto">
-              EST. SHIP: ~2 WKS
+              LIVE DEALER STOCK
             </span>
           </div>
 
@@ -509,16 +518,7 @@ export default function ShuntDashboard() {
                 onClick={() => fileInputRef.current?.click()}
                 className="bg-[#FFFFFF] hover:bg-[#F4F5F7] disabled:opacity-60 text-[#0D0F12] border border-[#0D0F12] font-bold text-xs uppercase tracking-widest px-5 h-11 cursor-pointer transition-colors"
               >
-                {isParsingPdf ? "PARSING PDF VIA CLAUDE..." : "UPLOAD QUOTE / BOM PDF"}
-              </button>
-
-              <button
-                type="button"
-                disabled={isParsingPdf || isSearching}
-                onClick={handleLoadSamplePdf}
-                className="bg-[#F4F5F7] hover:bg-[#E6E8EC] disabled:opacity-60 text-[#0D0F12] border border-[#0D0F12] font-mono text-xs font-bold uppercase tracking-wider px-4 h-11 cursor-pointer transition-colors"
-              >
-                LOAD SAMPLE DELAYED QUOTE
+                {isParsingPdf ? "PARSING PDF..." : "UPLOAD QUOTE / BOM PDF"}
               </button>
 
               {allInventory.length > 0 && (
@@ -536,6 +536,20 @@ export default function ShuntDashboard() {
                     : `BROWSE ALL IN-STOCK (${allInventory.length})`}
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => setShowInquiries((prev) => !prev)}
+                className={`font-mono text-xs font-bold uppercase tracking-wider px-4 h-11 border border-[#0D0F12] cursor-pointer transition-colors ${
+                  showInquiries
+                    ? "bg-[#0D0F12] text-[#FFFFFF]"
+                    : "bg-[#FFFFFF] hover:bg-[#F4F5F7] text-[#0D0F12]"
+                }`}
+              >
+                {showInquiries
+                  ? `HIDE INQUIRIES (${savedInquiries.length})`
+                  : `SAVED INQUIRIES (${savedInquiries.length})`}
+              </button>
             </div>
           </form>
 
@@ -595,12 +609,13 @@ export default function ShuntDashboard() {
         {matchResult && (
           <section className="bg-[#FFFFFF] border border-[#0D0F12] px-5 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div className="font-mono text-sm sm:text-base font-bold uppercase text-[#E5281B]">
-              MEDIAN OEM WAIT: {matchResult.oem_median_weeks} WEEKS (N=
-              {matchResult.lead_time_sample_count} QUOTES)
+              {matchResult.oem_median_weeks !== null
+                ? `OEM BACKLOG BENCHMARK: ${matchResult.oem_median_weeks} WEEKS (N=${matchResult.lead_time_sample_count} QUOTES)`
+                : "NO OEM LEAD-TIME BENCHMARK DATA FOR THIS TIER"}
             </div>
             <div className="font-mono text-sm sm:text-base font-bold uppercase text-[#0D0F12]">
               MATCHED IN-STOCK SWAPS: {matchResult.matches.length}{" "}
-              {matchResult.matches.length === 1 ? "UNIT" : "UNITS"} (SHIPS IN ~2 WEEKS)
+              {matchResult.matches.length === 1 ? "UNIT" : "UNITS"}
             </div>
           </section>
         )}
@@ -635,7 +650,7 @@ export default function ShuntDashboard() {
                     <th className="py-3 px-4 border-r border-[#0D0F12]">Engineering Flags</th>
                     <th className="py-3 px-4 border-r border-[#0D0F12]">Condition &amp; Feed</th>
                     <th className="py-3 px-4 border-r border-[#0D0F12]">Dealer</th>
-                    <th className="py-3 px-4 border-r border-[#0D0F12]">Time Saved</th>
+                    <th className="py-3 px-4 border-r border-[#0D0F12]">Availability</th>
                     <th className="py-3 px-4">Action</th>
                   </tr>
                 </thead>
@@ -720,14 +735,16 @@ export default function ShuntDashboard() {
                         )}
                       </td>
 
-                      {/* TIME SAVED */}
+                      {/* AVAILABILITY */}
                       <td className="py-3.5 px-4 border-r border-[#0D0F12] whitespace-nowrap font-mono">
                         <div className="font-bold text-sm text-[#0038FF]">
-                          SAVES ~{unit.weeks_saved} WKS
+                          IN STOCK // READY TO QUOTE
                         </div>
-                        <div className="text-[11px] text-[#4A5058]">
-                          SHIPS IN ~{unit.est_ship_weeks} WKS
-                        </div>
+                        {matchResult.oem_median_weeks !== null && (
+                          <div className="text-[11px] text-[#E5281B]">
+                            VS. ~{matchResult.oem_median_weeks} WK OEM WAIT
+                          </div>
+                        )}
                       </td>
 
                       {/* ACTION */}
@@ -856,6 +873,66 @@ export default function ShuntDashboard() {
                 ))}
               </tbody>
             </table>
+          </section>
+        )}
+
+        {/* SAVED SWAP INQUIRIES LEDGER */}
+        {showInquiries && (
+          <section className="bg-[#FFFFFF] border border-[#0D0F12] overflow-x-auto">
+            <div className="px-5 py-3 bg-[#F4F5F7] border-b-[3px] border-[#0D0F12] flex items-center justify-between">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-wider">
+                SAVED SWAP INQUIRIES ({savedInquiries.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowInquiries(false)}
+                className="border border-[#0D0F12] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer"
+              >
+                CLOSE
+              </button>
+            </div>
+            {savedInquiries.length === 0 ? (
+              <div className="p-6 text-center font-mono text-xs text-[#4A5058] uppercase">
+                NO SWAP INQUIRIES RECORDED YET. CLICK &ldquo;REQUEST SWAP&rdquo; ON ANY UNIT TO LOG ONE.
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#0D0F12] bg-[#F4F5F7] text-[11px] font-bold uppercase tracking-wider">
+                    <th className="py-2.5 px-4 border-r border-[#0D0F12]">Logged At</th>
+                    <th className="py-2.5 px-4 border-r border-[#0D0F12]">Matched Unit</th>
+                    <th className="py-2.5 px-4 border-r border-[#0D0F12]">Requested Spec</th>
+                    <th className="py-2.5 px-4 border-r border-[#0D0F12]">Buyer</th>
+                    <th className="py-2.5 px-4">Needed By</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#0D0F12] text-xs">
+                  {savedInquiries.map((inq) => (
+                    <tr key={inq._id} className="hover:bg-[#F9FAFB]">
+                      <td className="py-3 px-4 border-r border-[#0D0F12] font-mono">
+                        {inq.created_at.slice(0, 19).replace("T", " ")} UTC
+                      </td>
+                      <td className="py-3 px-4 border-r border-[#0D0F12]">
+                        <div className="font-bold uppercase">{inq.dealer}</div>
+                        <div className="font-mono text-[#4A5058]">{inq.stock_id}</div>
+                      </td>
+                      <td className="py-3 px-4 border-r border-[#0D0F12] font-mono">
+                        {inq.requested_spec.kva} kVA | {inq.requested_spec.primary_kv} kV (
+                        {inq.requested_spec.primary_config.toUpperCase()}) →{" "}
+                        {inq.requested_spec.secondary_v} | {inq.requested_spec.phase}-PH
+                      </td>
+                      <td className="py-3 px-4 border-r border-[#0D0F12]">
+                        <div className="font-bold">{inq.buyer_company}</div>
+                        <div className="font-mono text-[#4A5058]">{inq.buyer_email}</div>
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold">
+                        {inq.needed_by_date}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </section>
         )}
       </main>
