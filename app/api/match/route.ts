@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { badRequest, parseJsonBody, serverError } from "@/lib/http";
+import { badRequest, forbidden, parseJsonBody, serverError, tooManyRequests } from "@/lib/http";
 import { runMatchQuery } from "@/lib/match";
+import { checkSameOrigin, getClientIp } from "@/lib/security";
+import { checkRateLimit } from "@/lib/security-core";
 
 interface MatchBody {
   kva?: unknown;
@@ -12,6 +14,9 @@ interface MatchBody {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!checkSameOrigin(req)) return forbidden();
+    const rate = checkRateLimit("match:post", getClientIp(req), 120, 60_000);
+    if (!rate.allowed) return tooManyRequests(rate.retryAfterSeconds);
     const parsed = await parseJsonBody<MatchBody>(req);
     if ("error" in parsed) return parsed.error;
 

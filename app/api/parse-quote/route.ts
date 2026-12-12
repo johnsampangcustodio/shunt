@@ -2,13 +2,18 @@ import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { extractText } from "unpdf";
 import { insertLeadTimes, readShuntDb } from "@/lib/db";
-import { badRequest, serverError } from "@/lib/http";
+import { badRequest, forbidden, serverError, tooManyRequests } from "@/lib/http";
 import { extractBomItemsFromText } from "@/lib/pdf-parser";
+import { checkSameOrigin, getClientIp } from "@/lib/security";
+import { checkRateLimit } from "@/lib/security-core";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   try {
+    if (!checkSameOrigin(req)) return forbidden();
+    const rate = checkRateLimit("parse:post", getClientIp(req), 25, 300_000);
+    if (!rate.allowed) return tooManyRequests(rate.retryAfterSeconds);
     const formData = await req.formData();
     const file = formData.get("file");
 

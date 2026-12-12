@@ -1,17 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const MAX_JSON_BYTES = 16 * 1024;
+
 export function badRequest(error: string) {
   return NextResponse.json({ error }, { status: 400 });
 }
 
+export function forbidden(error = "Request origin rejected.") {
+  return NextResponse.json({ error }, { status: 403 });
+}
+
+export function tooManyRequests(retryAfterSeconds: number) {
+  return NextResponse.json(
+    { error: "Too many requests. Please wait a moment and try again." },
+    {
+      status: 429,
+      headers: { "Retry-After": String(Math.max(1, retryAfterSeconds)) },
+    }
+  );
+}
+
 export function serverError(scope: string, error: unknown, message: string) {
-  console.error(`${scope} error:`, error);
+  const errName = error instanceof Error ? error.message : String(error);
+  console.error(`${scope} error: ${errName}`);
   return NextResponse.json({ error: message }, { status: 500 });
 }
 
 export async function parseJsonBody<T>(req: NextRequest): Promise<{ data: T } | { error: NextResponse }> {
   try {
-    return { data: (await req.json()) as T };
+    const raw = await req.text();
+    if (Buffer.byteLength(raw, "utf-8") > MAX_JSON_BYTES) {
+      return {
+        error: NextResponse.json({ error: "Request body exceeds size limit." }, { status: 413 }),
+      };
+    }
+    return { data: JSON.parse(raw) as T };
   } catch {
     return { error: badRequest("Invalid JSON request body.") };
   }

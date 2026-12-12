@@ -1,4 +1,5 @@
 import { readShuntDb } from "@/lib/db";
+import { sanitizeInquiryForClient, sanitizePublicUnit, sanitizeUnitForClient } from "@/lib/security-core";
 
 export interface MatchSpec {
   kva: number;
@@ -65,11 +66,11 @@ export function runMatchQuery(spec: MatchSpec) {
         engineering_flags.push("Verify Delta/Wye configuration");
       }
 
-      return {
+      return sanitizeUnitForClient({
         ...u,
         match_type: isOversize ? ("OVERSIZE" as const) : ("EXACT" as const),
         engineering_flags,
-      };
+      });
     })
     .sort(
       (a, b) =>
@@ -89,7 +90,8 @@ export function runMatchQuery(spec: MatchSpec) {
 export function getAvailableInventory() {
   return readShuntDb()
     .inventory.filter((u) => u.quantity_available === null || u.quantity_available > 0)
-    .sort((a, b) => b.kva - a.kva);
+    .sort((a, b) => b.kva - a.kva)
+    .map(sanitizePublicUnit);
 }
 
 export function getStatsCounts() {
@@ -101,6 +103,10 @@ export function getStatsCounts() {
   };
 }
 
-export function getRecentInquiries() {
-  return [...readShuntDb().inquiries].sort((a, b) => b.created_at.localeCompare(a.created_at));
+export function getRecentInquiries(sessionHash?: string | null) {
+  if (!sessionHash) return [];
+  return [...readShuntDb().inquiries]
+    .filter((r) => r.session_hash === sessionHash)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map(sanitizeInquiryForClient);
 }
